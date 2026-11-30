@@ -195,7 +195,21 @@
       lpIconDefault: '火箭图标（随配色风格切换多色）',
       lpIconGroup: '随最高优先级 PR 状态切换图标',
       openStatusBarPreview: '状态栏与 Launchpad 实时预览…',
-      openCdvActionsBtn: '自定义提交操作按钮…'
+      openCdvActionsBtn: '自定义提交操作按钮…',
+      cdvSettingsHeader: '提交详情视图与悬浮快捷操作栏',
+      rowActionsPosLabel: '悬浮快捷操作栏显示位置',
+      rowActionsPointer: '跟随指针',
+      rowActionsDescription: '固定（说明列 / 统计左侧）',
+      rowActionsRow: '固定（行最右侧）',
+      cdvFileViewTypeLabel: '更改文件默认视图布局',
+      cdvFileTreeOpt: '文件树',
+      cdvFileListOpt: '文件列表',
+      cdvTreeDefaultStateLabel: '文件树文件夹默认状态',
+      cdvTreeExpandedOpt: '默认展开',
+      cdvTreeCollapsedOpt: '默认折叠',
+      optCdvCompactFolders: '单子目录时折叠为紧凑路径',
+      optCdvStatGuides: '显示点状对齐引导线、对齐统计与 BIN 标记',
+      openCdvSettingsPreview: '提交详情与悬浮栏实时预览…'
     },
     en: {
       addLocal: 'Local Repo',
@@ -389,7 +403,21 @@
       lpIconDefault: 'Rocket Icon (Colorful when enabled)',
       lpIconGroup: 'Match Highest-Priority PR Bucket',
       openStatusBarPreview: 'Status Bar & Launchpad Live Preview…',
-      openCdvActionsBtn: 'Customize Commit Action Buttons…'
+      openCdvActionsBtn: 'Customize Commit Action Buttons…',
+      cdvSettingsHeader: 'Commit Details View & Floating Hover Action Bar',
+      rowActionsPosLabel: 'Floating Hover Action Bar Position',
+      rowActionsPointer: 'Follow Pointer',
+      rowActionsDescription: 'Fixed (End of Description / Left of Stats)',
+      rowActionsRow: 'Fixed (End of Row)',
+      cdvFileViewTypeLabel: 'Default Changed-Files View Layout',
+      cdvFileTreeOpt: 'File Tree',
+      cdvFileListOpt: 'File List',
+      cdvTreeDefaultStateLabel: 'Default File Tree Folder State',
+      cdvTreeExpandedOpt: 'Expanded',
+      cdvTreeCollapsedOpt: 'Collapsed',
+      optCdvCompactFolders: 'Compact single-child folders',
+      optCdvStatGuides: 'Show dotted diff-stat guides, tabular stats & BIN badges',
+      openCdvSettingsPreview: 'Commit Details & Hover Bar Live Preview…'
     }
   };
 
@@ -6183,9 +6211,20 @@
       const barHeight = floatingBar.offsetHeight || 26;
       const minLeft = FLOAT_EDGE_MARGIN;
       const maxLeft = Math.max(minLeft, tableRect.width - barWidth - FLOAT_EDGE_MARGIN);
-      const relMouseX = clientX - tableRect.left;
-      let left = relMouseX + FLOAT_POINTER_GAP;
-      if (left > maxLeft) left = relMouseX - FLOAT_POINTER_GAP - barWidth;
+      const actionsPos = (state.settings && state.settings['git-map.commitRow.actionsPosition']) || 'Pointer';
+      let left;
+      if (actionsPos === 'Pointer') {
+        const relMouseX = clientX - tableRect.left;
+        left = relMouseX + FLOAT_POINTER_GAP;
+        if (left > maxLeft) left = relMouseX - FLOAT_POINTER_GAP - barWidth;
+      } else if (actionsPos === 'Description') {
+        const sizeEl = floatRowEl.querySelector('.fb-col-size');
+        left = sizeEl
+          ? sizeEl.getBoundingClientRect().left - tableRect.left - barWidth - 8
+          : maxLeft;
+      } else {
+        left = maxLeft;
+      }
       left = Math.max(minLeft, Math.min(left, maxLeft));
       floatLeftPx = Math.round(left);
       if (updateVertical) {
@@ -6207,6 +6246,8 @@
         return;
       }
       if (rowEl === floatRowEl && idx === floatIdx && !floatingBar.classList.contains('hidden')) {
+        const actionsPos = (state.settings && state.settings['git-map.commitRow.actionsPosition']) || 'Pointer';
+        if (actionsPos !== 'Pointer') return;
         const tableRect = $('.fb-table').getBoundingClientRect();
         const barLeft = tableRect.left + floatLeftPx;
         const barRight = barLeft + floatingBar.offsetWidth;
@@ -8464,6 +8505,11 @@
       document.getElementById('cfgGraphUpstreamStatus').checked = s['git-map.graph.showUpstreamStatus'] !== false;
       document.getElementById('cfgGraphGhostRefs').checked = s['git-map.graph.showGhostRefsOnRowHover'] !== false;
       document.getElementById('cfgGraphMuteMerge').checked = s['git-map.repository.commits.mute.mergeCommits'] === true;
+      document.getElementById('cfgRowActionsPosition').value = ['Pointer', 'Description', 'Row'].includes(s['git-map.commitRow.actionsPosition']) ? s['git-map.commitRow.actionsPosition'] : 'Pointer';
+      document.getElementById('cfgCdvFileViewType').value = s['git-map.commitDetailsView.fileView.type'] === 'File List' ? 'File List' : 'File Tree';
+      document.getElementById('cfgCdvTreeDefaultState').value = s['git-map.commitDetailsView.fileView.fileTree.defaultState'] === 'collapsed' ? 'collapsed' : 'expanded';
+      document.getElementById('cfgCdvCompactFolders').checked = s['git-map.commitDetailsView.fileView.fileTree.compactFolders'] !== false;
+      document.getElementById('cfgCdvStatGuides').checked = s['git-map.commitDetailsView.fileView.statGuides'] !== false;
       document.getElementById('cfgLpEnabled').checked = s['git-map.launchpad.indicator.enabled'] !== false;
       document.getElementById('cfgLpUseColors').checked = s['git-map.launchpad.indicator.useColors'] !== false;
       document.getElementById('cfgLpLabel').value = ['item', 'counts', 'false'].includes(String(s['git-map.launchpad.indicator.label'])) ? String(s['git-map.launchpad.indicator.label']) : 'item';
@@ -8530,6 +8576,11 @@
       ['git-map.graph.showUpstreamStatus', document.getElementById('cfgGraphUpstreamStatus').checked],
       ['git-map.graph.showGhostRefsOnRowHover', document.getElementById('cfgGraphGhostRefs').checked],
       ['git-map.repository.commits.mute.mergeCommits', document.getElementById('cfgGraphMuteMerge').checked],
+      ['git-map.commitRow.actionsPosition', document.getElementById('cfgRowActionsPosition').value],
+      ['git-map.commitDetailsView.fileView.type', document.getElementById('cfgCdvFileViewType').value],
+      ['git-map.commitDetailsView.fileView.fileTree.defaultState', document.getElementById('cfgCdvTreeDefaultState').value],
+      ['git-map.commitDetailsView.fileView.fileTree.compactFolders', document.getElementById('cfgCdvCompactFolders').checked],
+      ['git-map.commitDetailsView.fileView.statGuides', document.getElementById('cfgCdvStatGuides').checked],
       ['git-map.launchpad.indicator.enabled', document.getElementById('cfgLpEnabled').checked],
       ['git-map.launchpad.indicator.useColors', document.getElementById('cfgLpUseColors').checked],
       ['git-map.launchpad.indicator.label', document.getElementById('cfgLpLabel').value],
@@ -8613,6 +8664,7 @@
   });
   document.getElementById('btnOpenFullGraphSettings')?.addEventListener('click', () => openGraphFullSettings('commit-graph'));
   document.getElementById('btnOpenFullGraphSettingsFromGraph')?.addEventListener('click', () => openGraphFullSettings('commit-graph'));
+  document.getElementById('btnOpenCdvSettingsFromGraph')?.addEventListener('click', () => openGraphFullSettings('commit-details'));
   document.getElementById('btnOpenStatusBarPreview')?.addEventListener('click', () => openGraphFullSettings('status-bar-item'));
   document.getElementById('btnOpenCdvActionsFromSettings')?.addEventListener('click', () => openGraphCdvActionsCustomizer('cdv'));
   const brandLogoBtn = document.getElementById('brandLogoBtn');

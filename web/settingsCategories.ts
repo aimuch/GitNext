@@ -177,6 +177,7 @@ function getSettingsCategories(): ReadonlyArray<SettingsCategoryDef> {
 			controls: [
 				{ kind: 'custom', id: 'graphAppearance', label: t('Appearance') },
 				{ kind: 'segmented', key: 'ui.iconColorStyle', label: t('Icon colour style'), hint: t('AI & Coding Agent icons stay colourful in both modes. Status Bar uses multi-colour icons with high-contrast text.'), options: [['monochrome', t('Monochrome')], ['colorful', t('Colorful')]] },
+				{ kind: 'segmented', key: 'commitRow.actionsPosition', label: t('Floating hover action bar position'), hint: t('Choose whether the hover action bar follows the pointer or stays fixed at the end of the description column / row (applies to Commit Graph & Changed Files).'), options: [['Pointer', t('Follow Pointer')], ['Description', t('Fixed (End of Description)')], ['Row', t('Fixed (End of Row)')]] },
 				{ kind: 'number', key: 'repository.commits.initialLoad', label: t('Show this many rows at first'), min: 1 },
 				{ kind: 'number', key: 'repository.commits.loadMore', label: t('Then load this many more rows'), min: 1 },
 				{ kind: 'check', key: 'repository.commits.loadMoreAutomatically', label: t('Load more rows automatically when scrolling to the bottom') },
@@ -184,7 +185,7 @@ function getSettingsCategories(): ReadonlyArray<SettingsCategoryDef> {
 				{ kind: 'checkgroup', key: 'graph.scrollMarkers.types', label: t('Also mark these on the scrollbar'), options: markerTypes, indent: 1, enabledWhen: 'graph.scrollMarkers.enabled' },
 				{ kind: 'check', key: 'graph.minimap', label: t('Show a minimap of the commit activity above the graph') },
 				{ kind: 'checkgroup', key: 'graph.minimap.additionalTypes', label: t('Also mark these on the minimap'), options: markerTypes, indent: 1, enabledWhen: 'graph.minimap' },
-				{ kind: 'check', key: 'graph.showGhostRefsOnRowHover', label: t('Show the branches & tags of a commit when hovering over or selecting it') },
+				{ kind: 'check', key: 'graph.showGhostRefsOnRowHover', label: t('Show quick "+ Branch" & "+ Tag" buttons when hovering commits without refs') },
 				{ kind: 'check', key: 'graph.overviewBar.enabled', label: t('Show the overview bar of the graph') },
 				{ kind: 'check', key: 'repository.commits.mute.mergeCommits', label: t('Dim merge commit rows') },
 				{ kind: 'check', key: 'repository.commits.mute.commitsThatAreNotAncestorsOfHead', label: t('Dim the commits that aren\'t ancestors of HEAD') },
@@ -197,6 +198,17 @@ function getSettingsCategories(): ReadonlyArray<SettingsCategoryDef> {
 				{ kind: 'select', key: 'repository.commits.order', label: t('Order commits'), options: [['date', t('by commit date, descending (default)')], ['author-date', t('by author date, descending')], ['topo', t('by commit date, descending, without intermixing lines of history')]] },
 				{ kind: 'select', key: 'graph.multiselect', label: t('Allow selecting multiple commits'), hint: t('Topological restriction keeps a multi-selection along a single line of history'), options: [['off', t('no')], ['on', t('yes, without restriction (default)')], ['topological', t('yes, restricted topologically')]] },
 				{ kind: 'select', key: 'date.format', label: t('Date format of the Date column'), options: [['Date & Time', t('date & time (default)')], ['Date Only', t('date only')], ['ISO Date & Time', t('ISO date & time')], ['ISO Date Only', t('ISO date only')], ['Relative', t('relative (e.g. 1 day ago)')]] }
+			]
+		},
+		{
+			id: 'commit-details', name: t('Commit Details View'), group: 'views', icon: 'diff', search: 'git-map.commitDetailsView', preview: 'cdvFileView',
+			hint: t('Configure the file tree folder state and visual diff-stat guides in Commit Details View and Branch Comparison'),
+			controls: [
+				{ kind: 'segmented', key: 'commitDetailsView.fileView.type', label: t('Default file view layout'), options: [['File Tree', t('File Tree')], ['File List', t('File List')]] },
+				{ kind: 'check', key: 'commitDetailsView.fileView.fileTree.compactFolders', label: t('Render folders in a compact form when single-child') },
+				{ kind: 'segmented', key: 'commitDetailsView.fileView.fileTree.defaultState', label: t('Default file tree folder state'), hint: t('Choose whether folders start expanded or collapsed when opening a commit'), options: [['expanded', t('Expanded')], ['collapsed', t('Collapsed')]] },
+				{ kind: 'check', key: 'commitDetailsView.fileView.statGuides', label: t('Show dotted alignment guides & tabular stat pills for changed files'), hint: t('Connects file names cleanly to + / - line counts in wide panels; omitted for binary files without stats.') },
+				{ kind: 'segmented', key: 'commitRow.actionsPosition', label: t('Floating hover action bar position'), hint: t('Choose whether the hover action bar follows the pointer or stays fixed at the end of the description column / row (applies to Commit Graph & Changed Files).'), options: [['Pointer', t('Follow Pointer')], ['Description', t('Fixed (End of Description)')], ['Row', t('Fixed (End of Row)')]] }
 			]
 		},
 		{

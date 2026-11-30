@@ -442,6 +442,35 @@
               <label class="inline-check"><input type="checkbox" id="cfgGraphMuteMerge" /> <span data-i18n="optGraphMuteMerge">淡化合并提交行</span></label>
             </div>
 
+            <h4 data-i18n="cdvSettingsHeader">提交详情视图与悬浮快捷操作栏</h4>
+            <div class="form-row-2">
+              <label><span data-i18n="rowActionsPosLabel">悬浮快捷操作栏显示位置</span>
+                <select id="cfgRowActionsPosition">
+                  <option value="Pointer" data-i18n="rowActionsPointer">跟随指针</option>
+                  <option value="Description" data-i18n="rowActionsDescription">固定（说明列 / 统计左侧）</option>
+                  <option value="Row" data-i18n="rowActionsRow">固定（行最右侧）</option>
+                </select>
+              </label>
+              <label><span data-i18n="cdvFileViewTypeLabel">更改文件默认视图布局</span>
+                <select id="cfgCdvFileViewType">
+                  <option value="File Tree" data-i18n="cdvFileTreeOpt">文件树</option>
+                  <option value="File List" data-i18n="cdvFileListOpt">文件列表</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row-2">
+              <label><span data-i18n="cdvTreeDefaultStateLabel">文件树文件夹默认状态</span>
+                <select id="cfgCdvTreeDefaultState">
+                  <option value="expanded" data-i18n="cdvTreeExpandedOpt">默认展开</option>
+                  <option value="collapsed" data-i18n="cdvTreeCollapsedOpt">默认折叠</option>
+                </select>
+              </label>
+              <div class="settings-check-grid" style="margin:0;align-content:center;">
+                <label class="inline-check"><input type="checkbox" id="cfgCdvCompactFolders" /> <span data-i18n="optCdvCompactFolders">单子目录时折叠为紧凑路径</span></label>
+                <label class="inline-check"><input type="checkbox" id="cfgCdvStatGuides" /> <span data-i18n="optCdvStatGuides">显示点状对齐引导线、对齐统计与 BIN 标记</span></label>
+              </div>
+            </div>
+
             <h4 data-i18n="launchpadSettingsHeader">PR Launchpad 状态胶囊</h4>
             <div class="settings-check-grid">
               <label class="inline-check"><input type="checkbox" id="cfgLpEnabled" /> <span data-i18n="optLpEnabled">显示顶栏 PR 工作台状态胶囊</span></label>
@@ -465,6 +494,7 @@
 
             <div class="settings-inline-actions" style="margin-top:6px;">
               <button type="button" id="btnOpenFullGraphSettingsFromGraph" class="mini-btn primary"><span class="icon-slot" data-icon="settings"></span><span data-i18n="openFullGraphSettings">打开完整图谱与实时预览设置…</span></button>
+              <button type="button" id="btnOpenCdvSettingsFromGraph" class="mini-btn"><span class="icon-slot" data-icon="diff"></span><span data-i18n="openCdvSettingsPreview">提交详情与悬浮栏实时预览…</span></button>
               <button type="button" id="btnOpenStatusBarPreview" class="mini-btn"><span class="icon-slot" data-icon="layers"></span><span data-i18n="openStatusBarPreview">状态栏与 Launchpad 实时预览…</span></button>
               <button type="button" id="btnOpenCdvActionsFromSettings" class="mini-btn"><span class="icon-slot" data-icon="commit"></span><span data-i18n="openCdvActionsBtn">自定义提交操作按钮…</span></button>
             </div>

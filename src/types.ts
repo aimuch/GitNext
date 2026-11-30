@@ -852,9 +852,11 @@ export interface CommitDetailsViewConfig {
 	readonly actions: ReadonlyArray<string>;
 	readonly autoCenter: boolean;
 	readonly fileTreeCompactFolders: boolean;
+	readonly fileTreeDefaultExpanded: boolean;
 	readonly fileViewType: FileViewType;
 	readonly hideUnchangedRegions: boolean;
 	readonly location: CommitDetailsViewLocation;
+	readonly statGuides: boolean;
 }
 
 export interface GraphConfig {
@@ -3290,9 +3292,13 @@ export type ResponseMessage =
 export interface ResponseUpdateCdvConfig extends BaseMessage {
 	readonly command: 'updateCdvConfig';
 	readonly actions: ReadonlyArray<string>;
+	readonly fileTreeCompactFolders?: boolean;
+	readonly fileTreeDefaultExpanded?: boolean;
+	readonly fileViewType?: FileViewType;
 	readonly hideUnchangedRegions: boolean;
 	readonly pullRequestStatusEnabled?: boolean;
 	readonly rowActions: RowActionsConfig;
+	readonly statGuides?: boolean;
 }
 
 

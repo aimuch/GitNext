@@ -454,6 +454,10 @@ body.freezeFooter #footer{
 	box-shadow:inset 0 0 0 1px var(--vscode-focusBorder);
 }
 
+#cdvControls #cdvToggleAllFolders{
+	border-radius:4px;
+	background-color:rgba(128,128,128,0.125);
+}
 #cdvFileViewTypeTree{
 	border-radius:4px 4px 0 0;
 	margin-bottom:0;
@@ -1149,9 +1153,12 @@ body.freezeFooter #footer{
 .cdvTabTools{
 	display:inline-flex;
 	align-items:center;
-	gap:6px;
+	gap:4px;
 	flex:0 0 auto;
 	margin:3px 0;
+}
+.cdvTabTools.hidden{
+	display:none;
 }
 .cdvDiffModePill{
 	display:inline-flex;
@@ -1195,7 +1202,7 @@ body.freezeFooter #footer{
 }
 #cdvTabs .cdvControlBtn{
 	width:22px;
-	height:20px;
+	height:22px;
 	margin:0;
 	border-radius:4px;
 	background:transparent;
@@ -1205,10 +1212,31 @@ body.freezeFooter #footer{
 	box-shadow:0 1px 2px rgba(0,0,0,0.2);
 }
 #cdvTabs .cdvControlBtn svg{
-	width:13px;
-	height:13px;
-	left:4.5px;
+	width:15px;
+	height:15px;
+	left:3.5px;
 	top:3.5px;
+}
+#cdvTabs .cdvControlBtn.cdvFolderToggleBtn svg{
+	width:16px;
+	height:16px;
+	left:3px;
+	top:3px;
+	fill:none;
+	stroke:var(--vscode-icon-foreground, var(--vscode-editor-foreground));
+	stroke-opacity:0.85;
+}
+#cdvControls .cdvControlBtn.cdvFolderToggleBtn svg{
+	width:17px;
+	height:17px;
+	left:3.5px;
+	top:3.5px;
+	fill:none;
+	stroke:var(--vscode-editor-foreground);
+	stroke-opacity:0.78;
+}
+#cdvControls .cdvControlBtn.cdvFolderToggleBtn:hover svg{
+	stroke-opacity:0.95;
 }
 /* In-Place CDV All Files Tree Tab */
 #cdvAllFilesView{
@@ -3638,8 +3666,8 @@ label > input[type=radio]:checked ~ .customRadio:after{
 }
 .comparePanelFile{
 	display:grid;
-	grid-template-columns:20px minmax(0, 1fr) auto;
-	column-gap:8px;
+	grid-template-columns:minmax(0, 1fr) auto;
+	column-gap:10px;
 	align-items:center;
 	width:100%;
 	padding:6px 10px;
@@ -3650,6 +3678,15 @@ label > input[type=radio]:checked ~ .customRadio:after{
 	font:inherit;
 	text-align:left;
 	cursor:pointer;
+}
+.comparePanelFileMain{
+	display:flex;
+	align-items:center;
+	gap:8px;
+	min-width:0;
+}
+.comparePanelFileMain > .comparePanelStatus{
+	flex:0 0 20px;
 }
 .comparePanelFile:last-child{
 	border-bottom:0;
@@ -5411,6 +5448,10 @@ body[data-icon-style="colorful"] svg.iconFillTone-indigo{fill:var(--gm-icon-indi
 body[data-icon-style="colorful"] #cdvFileFloatingBar .rowAction[data-cdv-act="copy"] svg{fill:var(--gm-icon-cyan) !important}
 body[data-icon-style="colorful"] #cdvFileFloatingBar .rowAction[data-cdv-act="rev"] svg{fill:var(--gm-icon-amber) !important}
 body[data-icon-style="colorful"] #cdvFileFloatingBar .rowAction[data-cdv-act="open"] svg{fill:var(--gm-icon-blue) !important}
+body[data-icon-style="colorful"] #cdvToggleAllFolders[data-folder-action="expand"] svg{stroke:var(--gm-icon-green) !important}
+body[data-icon-style="colorful"] #cdvToggleAllFolders[data-folder-action="collapse"] svg{stroke:var(--gm-icon-amber) !important}
+body[data-icon-style="colorful"] #cdvFileViewTypeTree svg{fill:var(--gm-icon-blue) !important}
+body[data-icon-style="colorful"] #cdvFileViewTypeList svg{fill:var(--gm-icon-cyan) !important}
 body[data-icon-style="colorful"] .rowAction:hover svg{filter:brightness(1.16)}
 body[data-icon-style="colorful"] .settingsNavIcon,
 body[data-icon-style="colorful"] .contextMenuItemIcon{opacity:1}
@@ -5430,9 +5471,17 @@ body[data-icon-style="colorful"] .settingsStatusBarItemPreview svg.iconFillTone-
 .settingsGraphSvg{flex:0 0 28px;width:28px;height:66px}
 .settingsGraphPreviewRows{flex:1 1 auto;min-width:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:12px}
 .settingsGraphPreviewRow{display:flex;align-items:center;gap:6px;min-height:20px;min-width:0}
+.settingsGraphPreviewRow.hovered{padding:1px 6px;border-radius:4px;background:color-mix(in srgb,var(--vscode-list-hoverBackground,rgba(128,128,128,.2)) 85%,transparent)}
 .settingsGraphPreviewRow.compact{min-height:17px;font-size:11px;line-height:1.2}
 .settingsGraphPreviewRow.muted{opacity:.52}
 .settingsGraphPreviewMsg{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settingsGraphPreviewRow.hovered.pos-pointer .settingsGraphPreviewMsg{flex:0 1 auto}
+.settingsGraphPreviewDate{flex:0 0 auto;font-size:10.5px;color:var(--vscode-descriptionForeground);order:2}
+.settingsGraphRowActionsPill{display:inline-flex;align-items:center;gap:3px;padding:1px 5px;border-radius:999px;border:1px solid var(--gm-floating-bar-border,rgba(112,165,255,.38));background:var(--gm-floating-bar-bg,rgba(32,37,46,.93));box-shadow:var(--gm-shadow-sm);flex:0 0 auto;order:1}
+body.vscode-light .settingsGraphRowActionsPill{background:var(--gm-floating-bar-bg,rgba(255,255,255,.95))}
+.settingsGraphPreviewRow.hovered.pos-pointer .settingsGraphRowActionsPill{margin-left:8px;margin-right:auto}
+.settingsGraphPreviewRow.hovered.pos-row .settingsGraphRowActionsPill{order:3}
+.settingsGraphRowActionsPill svg{width:11px;height:11px;display:block}
 .settingsGraphScrollRuler{flex:0 0 8px;display:flex;flex-direction:column;justify-content:space-around;padding:2px 0 2px 3px;border-left:1px solid var(--gm-border)}
 .settingsGraphScrollRuler span{display:block;width:6px;height:3px;border-radius:1px}
 .settingsUpstreamBadge{font-family:var(--vscode-editor-font-family);font-size:10.5px;color:var(--vscode-descriptionForeground);padding:0 4px;border-radius:3px;background:var(--gm-surface-muted)}
@@ -5479,6 +5528,273 @@ body[data-icon-style="colorful"] .settingsStatusBarItemPreview svg.iconFillTone-
 .cdvActionsPreviewChip.primary svg{stroke:currentColor}
 .cdvActionsPreviewChip svg{width:12px;height:12px}
 
+/* Commit Details View & Branch Comparison File ↔ Diff-Stat Alignment Guides */
+body[data-file-stat-guides="on"] .fileTreeFileRecord{
+	border-radius:4px;
+	border-bottom:1px solid color-mix(in srgb,var(--vscode-panel-border,rgba(128,128,128,.22)) 32%,transparent);
+}
+body[data-file-stat-guides="on"] ul.fileTreeFolderContents > li:nth-child(even) > .fileTreeFileRecord:not(:hover):not(.lastViewed):not(.lastViewedFile):not(.cdvFileMultiSelected),
+body[data-file-stat-guides="on"] .comparePanelFiles > .comparePanelFile:nth-child(even):not(:hover):not(.lastViewed):not(.lastViewedFile){
+	background-color:color-mix(in srgb,var(--vscode-foreground) 2.5%,transparent);
+}
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats .fileTreeFileText,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats .comparePanelFileName{
+	flex:0 1 auto;
+}
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats .fileTreeFile::after,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats .comparePanelFileMain::after{
+	content:'';
+	flex:1 1 16px;
+	min-width:12px;
+	height:2px;
+	margin:0 4px 0 10px;
+	align-self:center;
+	background-image:radial-gradient(circle,color-mix(in srgb,var(--vscode-foreground) 34%,transparent) 1px,transparent 1.15px);
+	background-size:6px 2px;
+	background-position:left center;
+	background-repeat:repeat-x;
+	opacity:.72;
+	transition:opacity .12s ease;
+}
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats:hover .fileTreeFile::after,
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats.rowActionsTarget .fileTreeFile::after,
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats.lastViewed .fileTreeFile::after,
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats.lastViewedFile .fileTreeFile::after,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats:hover .comparePanelFileMain::after,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats.lastViewed .comparePanelFileMain::after,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats.lastViewedFile .comparePanelFileMain::after{
+	background-image:radial-gradient(circle,color-mix(in srgb,var(--vscode-focusBorder,var(--vscode-foreground)) 78%,var(--vscode-foreground)) 1.1px,transparent 1.25px);
+	opacity:1;
+}
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats .fileTreeFileAddDel,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats .comparePanelStats{
+	font-variant-numeric:tabular-nums;
+	justify-content:flex-end;
+	padding:1px 6px;
+	border-radius:4px;
+	background:color-mix(in srgb,var(--vscode-foreground) 4.5%,transparent);
+}
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats .fileTreeFileAddDel{
+	min-width:84px;
+}
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats:hover .fileTreeFileAddDel,
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats.rowActionsTarget .fileTreeFileAddDel,
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats.lastViewed .fileTreeFileAddDel,
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats.lastViewedFile .fileTreeFileAddDel,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats:hover .comparePanelStats,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats.lastViewed .comparePanelStats,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats.lastViewedFile .comparePanelStats{
+	background:color-mix(in srgb,var(--vscode-focusBorder,var(--vscode-foreground)) 12%,transparent);
+}
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats .comparePanelStats{
+	display:inline-flex;
+	align-items:center;
+	gap:6px;
+}
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats .fileTreeFileAdd,
+body[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats .fileTreeFileDel,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats .fileTreeFileAdd,
+body[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats .fileTreeFileDel{
+	min-width:28px;
+	text-align:right;
+}
+body.vscode-light[data-file-stat-guides="on"] ul.fileTreeFolderContents > li:nth-child(even) > .fileTreeFileRecord:not(:hover):not(.lastViewed):not(.lastViewedFile):not(.cdvFileMultiSelected),
+body.vscode-light[data-file-stat-guides="on"] .comparePanelFiles > .comparePanelFile:nth-child(even):not(:hover):not(.lastViewed):not(.lastViewedFile){
+	background-color:color-mix(in srgb,var(--vscode-foreground) 3.4%,transparent);
+}
+body.vscode-light[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats .fileTreeFile::after,
+body.vscode-light[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats .comparePanelFileMain::after{
+	background-image:radial-gradient(circle,color-mix(in srgb,var(--vscode-foreground) 44%,transparent) 1px,transparent 1.15px);
+	opacity:.85;
+}
+body.vscode-light[data-file-stat-guides="on"] .fileTreeFileRecord.hasDiffStats .fileTreeFileAddDel,
+body.vscode-light[data-file-stat-guides="on"] .comparePanelFile.hasDiffStats .comparePanelStats{
+	background:color-mix(in srgb,var(--vscode-foreground) 6%,transparent);
+}
+.fileTreeFolder .gitFolderName{
+	flex:0 1 auto;
+	min-width:0;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	white-space:nowrap;
+}
+.fileTreeFolderMeta{
+	margin-left:auto;
+	flex:0 0 auto;
+	display:inline-flex;
+	align-items:center;
+	gap:6px;
+	padding-left:10px;
+	font-size:11px;
+	font-variant-numeric:tabular-nums;
+}
+.fileTreeFolderCount{
+	display:inline-flex;
+	align-items:center;
+	justify-content:center;
+	min-width:16px;
+	height:16px;
+	padding:0 5px;
+	border-radius:999px;
+	background:color-mix(in srgb,var(--vscode-foreground) 7%,transparent);
+	color:var(--vscode-descriptionForeground);
+	font-size:10.5px;
+	line-height:1;
+}
+.fileTreeFolderStats{
+	display:inline-flex;
+	align-items:center;
+	gap:5px;
+	font-family:var(--vscode-editor-font-family);
+	opacity:0.65;
+	transition:opacity .12s ease;
+}
+li.closed > .fileTreeFolder .fileTreeFolderStats,
+.fileTreeFolder:hover .fileTreeFolderStats{
+	opacity:1;
+}
+.fileTreeFileBinary{
+	display:none;
+}
+body[data-file-stat-guides="on"] .fileTreeFileBinary,
+.settingsCdvPreviewBody.guidesOn .fileTreeFileBinary{
+	display:inline-flex;
+	align-items:center;
+	justify-content:center;
+	flex:0 0 auto;
+	margin-left:8px;
+	padding:1px 6px;
+	border-radius:4px;
+	font-family:var(--vscode-editor-font-family);
+	font-size:10px;
+	font-weight:600;
+	letter-spacing:0.04em;
+	color:var(--vscode-descriptionForeground);
+	background:color-mix(in srgb,var(--vscode-foreground) 5%,transparent);
+	opacity:0.78;
+	cursor:help;
+}
+
+/* Settings Live Preview: Commit Details File View */
+.settingsCdvPreviewMeta{
+	display:inline-flex;
+	align-items:center;
+	gap:6px;
+}
+.settingsCdvPreviewMeta svg{
+	width:14px;
+	height:14px;
+	fill:none;
+	stroke:currentColor;
+	margin-right:0;
+}
+.settingsCdvPreviewBody{
+	padding:6px 10px 8px;
+	display:flex;
+	flex-direction:column;
+	gap:2px;
+	font-size:12px;
+}
+.settingsCdvPreviewFolder{
+	display:flex;
+	align-items:center;
+	gap:6px;
+	padding:3px 6px;
+	font-weight:600;
+}
+.settingsCdvPreviewFolder svg{
+	width:14px;
+	height:14px;
+	flex:0 0 auto;
+}
+.settingsCdvPreviewChildren{
+	padding-left:16px;
+	display:flex;
+	flex-direction:column;
+	gap:2px;
+}
+.settingsCdvPreviewRow{
+	display:flex;
+	align-items:center;
+	justify-content:space-between;
+	gap:8px;
+	padding:3px 6px;
+	border-radius:4px;
+}
+.settingsCdvPreviewBody.guidesOn .settingsCdvPreviewRow{
+	border-bottom:1px solid color-mix(in srgb,var(--vscode-panel-border,rgba(128,128,128,.2)) 28%,transparent);
+}
+.settingsCdvPreviewBody.guidesOn .settingsCdvPreviewRow:nth-child(even){
+	background:color-mix(in srgb,var(--vscode-foreground) 2.5%,transparent);
+}
+.settingsCdvPreviewMain{
+	flex:1 1 auto;
+	min-width:0;
+	display:flex;
+	align-items:center;
+	gap:6px;
+}
+.settingsCdvPreviewMain svg{
+	width:13px;
+	height:13px;
+	flex:0 0 auto;
+}
+.settingsCdvPreviewName{
+	flex:0 1 auto;
+	min-width:0;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	white-space:nowrap;
+}
+.settingsCdvPreviewRow.hasStats.guidesOn .settingsCdvPreviewMain::after{
+	content:'';
+	flex:1 1 16px;
+	min-width:12px;
+	height:2px;
+	margin:0 2px 0 8px;
+	align-self:center;
+	background-image:radial-gradient(circle,color-mix(in srgb,var(--vscode-foreground) 34%,transparent) 1px,transparent 1.15px);
+	background-size:6px 2px;
+	background-position:left center;
+	background-repeat:repeat-x;
+}
+.settingsCdvPreviewStats{
+	flex:0 0 auto;
+	display:inline-flex;
+	align-items:center;
+	gap:6px;
+	font-family:var(--vscode-editor-font-family);
+	font-size:11px;
+	font-variant-numeric:tabular-nums;
+}
+.settingsCdvPreviewBody.guidesOn .settingsCdvPreviewStats{
+	padding:1px 6px;
+	border-radius:4px;
+	background:color-mix(in srgb,var(--vscode-foreground) 4.5%,transparent);
+}
+.settingsCdvPreviewRow.hasFloatingPreview{
+	background:color-mix(in srgb,var(--vscode-list-hoverBackground,rgba(128,128,128,.2)) 85%,transparent);
+}
+.settingsCdvPreviewRow.hasFloatingPreview .settingsCdvPreviewMain{order:1}
+.settingsCdvPreviewRow.hasFloatingPreview .settingsCdvPreviewStats{order:3}
+.settingsCdvFloatingPill{
+	display:inline-flex;
+	align-items:center;
+	gap:4px;
+	padding:1px 6px;
+	border-radius:999px;
+	border:1px solid var(--gm-floating-bar-border,rgba(112,165,255,.38));
+	background:var(--gm-floating-bar-bg,rgba(32,37,46,.93));
+	order:2;
+	flex:0 0 auto;
+}
+body.vscode-light .settingsCdvFloatingPill{
+	background:var(--gm-floating-bar-bg,rgba(255,255,255,.95));
+}
+.settingsCdvFloatingPill svg{width:11px;height:11px;display:block;fill:currentColor}
+.settingsCdvPreviewRow.hasFloatingPreview.pos-pointer .settingsCdvFloatingPill{margin-right:16%}
+.settingsCdvPreviewRow.hasFloatingPreview.pos-row .settingsCdvFloatingPill{order:4}
+
 /* macOS 27 Liquid Glass Harmonization inside GitMap Graph Webview */
 body.gm-liquid-glass #controls,
 body.gm-liquid-glass #graphOverviewBar{
@@ -5501,7 +5817,9 @@ body.gm-liquid-glass .gobPill{
 	border-radius:999px;
 }
 body.gm-liquid-glass #rowActions,
-body.gm-liquid-glass #cdvFileFloatingBar{
+body.gm-liquid-glass #cdvFileFloatingBar,
+body.gm-liquid-glass .settingsGraphRowActionsPill,
+body.gm-liquid-glass .settingsCdvFloatingPill{
 	border-radius:999px;
 	background:rgba(32,36,46,.76);
 	backdrop-filter:blur(20px) saturate(190%);
@@ -5510,7 +5828,9 @@ body.gm-liquid-glass #cdvFileFloatingBar{
 	box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 24px rgba(0,0,0,.38);
 }
 body.vscode-light.gm-liquid-glass #rowActions,
-body.vscode-light.gm-liquid-glass #cdvFileFloatingBar{
+body.vscode-light.gm-liquid-glass #cdvFileFloatingBar,
+body.vscode-light.gm-liquid-glass .settingsGraphRowActionsPill,
+body.vscode-light.gm-liquid-glass .settingsCdvFloatingPill{
 	background:rgba(255,255,255,.82);
 	border-color:rgba(15,23,42,.12);
 	box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 22px rgba(15,23,42,.14);

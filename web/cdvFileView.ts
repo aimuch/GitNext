@@ -144,10 +144,12 @@ class CdvFileView {
 		const targetElem = <HTMLElement | null>filesElem.querySelector('.fileTreeFileRecord[data-index="' + targetIdx + '"]');
 		if (targetElem === null) return;
 
+		let openedAncestor = false;
 		let ancestor: HTMLElement | null = targetElem.parentElement;
 		while (ancestor !== null && ancestor !== filesElem) {
 			if (ancestor.tagName === 'UL' && ancestor.classList.contains('fileTreeFolderContents') && ancestor.classList.contains('hidden')) {
 				ancestor.classList.remove('hidden');
+				openedAncestor = true;
 				const parentLi = ancestor.parentElement;
 				if (parentLi !== null && parentLi.tagName === 'LI') {
 					parentLi.classList.remove('closed');
@@ -166,6 +168,7 @@ class CdvFileView {
 			}
 			ancestor = ancestor.parentElement;
 		}
+		if (openedAncestor) this.renderCdvFileViewTypeBtns();
 
 		targetElem.scrollIntoView({ block: 'nearest' });
 		const clickable = <HTMLElement | null>targetElem.querySelector('.fileTreeFile.gitDiffPossible');
@@ -185,20 +188,27 @@ class CdvFileView {
 
 	public refreshCdvFileView() {
 		if (this.view.expandedCommit !== null && this.view.expandedCommit.fileTree !== null && !this.view.expandedCommit.loading) {
-			this.changeFileViewType(this.getFileViewType(), true);
+			this.changeFileViewType(this.getFileViewType(), true, false);
 		}
 	}
 
-	public changeFileViewType(type: GG.FileViewType, force: boolean = false) {
+	public changeFileViewType(type: GG.FileViewType, force: boolean = false, persistRepoOverride: boolean = true) {
 		if (!force && type === this.getFileViewType()) return;
 		const expandedCommit = this.view.expandedCommit, filesElem = getCdvFileViewElem();
 		if (expandedCommit === null || expandedCommit.fileTree === null || expandedCommit.fileChanges === null || filesElem === null) return;
+		const scrollElem = document.getElementById('cdvContent') || document.getElementById('cdvFiles');
+		const prevScrollTop = force && scrollElem !== null ? scrollElem.scrollTop : 0;
+		const floatingBar = document.getElementById('cdvFileFloatingBar');
+		if (floatingBar !== null) floatingBar.classList.add('hidden');
 		GitGraphView.closeCdvContextMenuIfOpen(expandedCommit);
-		this.setFileViewType(type);
+		if (persistRepoOverride) this.setFileViewType(type);
 		const commitOrder = this.view.getCommitOrder(expandedCommit.commitHash, expandedCommit.compareWithHash === null ? expandedCommit.commitHash : expandedCommit.compareWithHash);
 		filesElem.innerHTML = generateFileViewHtml(expandedCommit.fileTree, expandedCommit.fileChanges, expandedCommit.lastViewedFile, expandedCommit.contextMenuOpen.fileView, type, commitOrder.to === UNCOMMITTED);
 		this.makeCdvFileViewInteractive();
 		this.renderCdvFileViewTypeBtns();
+		if (force && scrollElem !== null) {
+			scrollElem.scrollTop = Math.min(prevScrollTop, Math.max(0, scrollElem.scrollHeight - scrollElem.clientHeight));
+		}
 	}
 
 	public makeCdvFileViewInteractive() {
@@ -409,7 +419,61 @@ class CdvFileView {
 			parent.children[0].children[0].innerHTML = fileIcons.getFolderIcon(folderName.substring(folderName.lastIndexOf(' / ') + 1).trim(), isOpen);
 			parent.children[1].classList.toggle('hidden');
 			alterFileTreeFolderOpen(expandedCommit.fileTree, decodeURIComponent(sourceElem.dataset.folderpath!), isOpen);
+			this.renderCdvFileViewTypeBtns();
 			this.view.saveState();
+		});
+
+		addListenerToClass('fileTreeFolder', 'contextmenu', (e: Event) => {
+			handledEvent(e);
+			const expandedCommit = this.view.expandedCommit;
+			if (expandedCommit === null || expandedCommit.fileTree === null || e.target === null) return;
+			const sourceElem = <HTMLElement>(<Element>e.target).closest('.fileTreeFolder');
+			const folderPath = decodeURIComponent(sourceElem.dataset.folderpath!);
+			const targetFolder = getFolderByPath(expandedCommit.fileTree, folderPath);
+			const folderStats = getFileTreeFolderOpenStats(expandedCommit.fileTree);
+			const subStats = targetFolder !== null ? getFileTreeFolderOpenStats(targetFolder) : { total: 0, openCount: 0, closedCount: 0 };
+			const setSubtreeOpen = (open: boolean) => {
+				if (targetFolder === null) return;
+				targetFolder.open = open;
+				setAllFileTreeFoldersOpen(targetFolder, open);
+				this.refreshCdvFileView();
+				this.view.saveState();
+			};
+			contextMenu.show([
+				[
+					{
+						title: t('Expand Folder & Subfolders'),
+						icon: MENU_ICONS.expandAll,
+						visible: targetFolder !== null && (!targetFolder.open || subStats.closedCount > 0),
+						onClick: () => setSubtreeOpen(true)
+					},
+					{
+						title: t('Collapse Folder & Subfolders'),
+						icon: MENU_ICONS.collapseAll,
+						visible: targetFolder !== null && (targetFolder.open || subStats.openCount > 0),
+						onClick: () => setSubtreeOpen(false)
+					}
+				],
+				[
+					{
+						title: t('Expand All Folders'),
+						icon: MENU_ICONS.expandAll,
+						visible: folderStats.closedCount > 0,
+						onClick: () => this.setAllFoldersOpen(true)
+					},
+					{
+						title: t('Collapse All Folders'),
+						icon: MENU_ICONS.collapseAll,
+						visible: folderStats.openCount > 0,
+						onClick: () => this.setAllFoldersOpen(false)
+					}
+				]
+			], false, {
+				type: TargetType.CommitDetailsView,
+				hash: expandedCommit.commitHash,
+				index: this.view.commitLookup[expandedCommit.commitHash],
+				elem: sourceElem
+			}, <MouseEvent>e, this.view.isCdvDocked() ? document.body : this.view.viewElem, () => { });
 		});
 
 		addListenerToClass('fileTreeRepo', 'click', (e) => {
@@ -439,7 +503,7 @@ class CdvFileView {
 			}
 			this.updateCdvReviewBar();
 			if (isCdvSinkViewedEnabled()) {
-				this.changeFileViewType(this.getFileViewType(), true);
+				this.changeFileViewType(this.getFileViewType(), true, false);
 			}
 		});
 
@@ -452,7 +516,7 @@ class CdvFileView {
 			sinkViewedBtn.onclick = () => {
 				setCdvSinkViewedEnabled(!isCdvSinkViewedEnabled());
 				this.updateCdvReviewBar();
-				this.changeFileViewType(this.getFileViewType(), true);
+				this.changeFileViewType(this.getFileViewType(), true, false);
 			};
 		}
 
@@ -542,15 +606,26 @@ class CdvFileView {
 			};
 			const placeBar = (clientX: number, updateVertical: boolean) => {
 				if (currentRecord === null || barElem!.classList.contains('hidden')) return;
+				const position = this.view.getRowActionsConfig().position;
 				const hostRect = filesElem.getBoundingClientRect();
 				const rowRect = currentRecord.getBoundingClientRect();
 				const barW = barElem!.offsetWidth || 84;
 				const barH = barElem!.offsetHeight || 24;
 				const minL = 10;
 				const maxL = Math.max(minL, hostRect.width - barW - 14);
-				const relX = clientX - hostRect.left;
-				let left = relX + 18;
-				if (left > maxL) left = relX - 18 - barW;
+				let left: number;
+				if (position === 'Pointer') {
+					const relX = clientX - hostRect.left;
+					left = relX + 18;
+					if (left > maxL) left = relX - 18 - barW;
+				} else if (position === 'Description') {
+					const rightAnchor = currentRecord.querySelector<HTMLElement>('.fileTreeFileAddDel, .fileTreeFileBinary, #cdvLastFileViewed');
+					left = rightAnchor !== null
+						? rightAnchor.getBoundingClientRect().left - hostRect.left - barW - 8
+						: maxL;
+				} else {
+					left = maxL;
+				}
 				left = Math.max(minL, Math.min(left, maxL));
 				if (updateVertical) {
 					barElem!.classList.remove('gliding');
@@ -576,6 +651,7 @@ class CdvFileView {
 					return;
 				}
 				if (rec === currentRecord && !barElem!.classList.contains('hidden')) {
+					if (this.view.getRowActionsConfig().position !== 'Pointer') return;
 					const bRect = barElem!.getBoundingClientRect();
 					if (ev.clientX < bRect.left - 22 || ev.clientX > bRect.right + 22) {
 						placeBar(ev.clientX, false);
@@ -924,6 +1000,23 @@ class CdvFileView {
 		});
 	}
 
+	public toggleAllFolders() {
+		if (this.view.expandedCommit === null || this.view.expandedCommit.fileTree === null) return;
+		const folderStats = getFileTreeFolderOpenStats(this.view.expandedCommit.fileTree);
+		this.setAllFoldersOpen(folderStats.openCount === 0);
+	}
+
+	public setAllFoldersOpen(open: boolean) {
+		if (this.view.expandedCommit === null || this.view.expandedCommit.fileTree === null) return;
+		setAllFileTreeFoldersOpen(this.view.expandedCommit.fileTree, open);
+		if (this.getFileViewType() !== GG.FileViewType.Tree) {
+			this.setFileViewType(GG.FileViewType.Tree);
+		}
+		this.refreshCdvFileView();
+		this.renderCdvFileViewTypeBtns();
+		this.view.saveState();
+	}
+
 	public renderCdvFileViewTypeBtns() {
 		if (this.view.expandedCommit === null) return;
 		let treeBtnElem = document.getElementById('cdvFileViewTypeTree'), listBtnElem = document.getElementById('cdvFileViewTypeList');
@@ -932,6 +1025,25 @@ class CdvFileView {
 		let listView = this.getFileViewType() === GG.FileViewType.List;
 		alterClass(treeBtnElem, CLASS_ACTIVE, !listView);
 		alterClass(listBtnElem, CLASS_ACTIVE, listView);
+
+		const toggleBtn = document.getElementById('cdvToggleAllFolders');
+		const folderStats = (!listView && this.view.expandedCommit.fileTree !== null) ? getFileTreeFolderOpenStats(this.view.expandedCommit.fileTree) : { total: 0, openCount: 0, closedCount: 0 };
+		const showFolderBtns = !listView && folderStats.total > 0;
+		const folderGroup = document.getElementById('cdvFolderToggleGroup');
+		if (folderGroup !== null) folderGroup.style.display = showFolderBtns ? '' : 'none';
+		if (toggleBtn !== null) {
+			toggleBtn.style.display = showFolderBtns ? '' : 'none';
+			if (showFolderBtns) {
+				const willExpand = folderStats.openCount === 0;
+				const action = willExpand ? 'expand' : 'collapse';
+				const label = willExpand ? t('Expand All Folders') : t('Collapse All Folders');
+				toggleBtn.dataset.folderAction = action;
+				toggleBtn.title = label;
+				toggleBtn.setAttribute('aria-label', label);
+				toggleBtn.setAttribute('aria-pressed', willExpand ? 'true' : 'false');
+				toggleBtn.innerHTML = willExpand ? CDV_TREE_ICONS.expandAll : CDV_TREE_ICONS.collapseAll;
+			}
+		}
 	}
 
 	public renderCdvHideUnchangedBtn() {

@@ -1,5 +1,5 @@
 {
- "source": "vscode-git-map 2.9.3",
+ "source": "vscode-git-map 2.9.8",
  "properties": {
   "git-map.advanced.maxConcurrentGitProcesses": {
    "default": 8,
@@ -496,6 +496,18 @@
    "type": "boolean"
   },
   "git-map.commitDetailsView.fileView.fileTree.compactFolders": {
+   "default": true,
+   "type": "boolean"
+  },
+  "git-map.commitDetailsView.fileView.fileTree.defaultState": {
+   "default": "expanded",
+   "type": "string",
+   "enum": [
+    "expanded",
+    "collapsed"
+   ]
+  },
+  "git-map.commitDetailsView.fileView.statGuides": {
    "default": true,
    "type": "boolean"
   },

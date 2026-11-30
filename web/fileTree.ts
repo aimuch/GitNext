@@ -54,7 +54,10 @@ function generateFileTreeHtml(folder: FileTreeFolder, gitFiles: ReadonlyArray<GG
 			: generateFileTreeLeafHtml(cur.name, cur, gitFiles, lastViewedFile, fileContextMenuOpen, isUncommitted);
 	});
 
-	return (topLevelFolder ? '' : '<li' + (curFolderInfo.folder.open ? '' : ' class="closed"') + ' data-pathseg="' + encodeURIComponent(curFolderInfo.pathSeg) + '"><span class="fileTreeFolder' + (curFolderInfo.folder.reviewed ? '' : ' pendingReview') + '" title="./' + escapeHtml(curFolderInfo.folder.folderPath) + '" data-folderpath="' + encodeURIComponent(curFolderInfo.folder.folderPath) + '"><span class="fileTreeFolderIcon">' + fileIcons.getFolderIcon(curFolderInfo.folder.name, curFolderInfo.folder.open) + '</span><span class="gitFolderName">' + escapeHtml(curFolderInfo.name) + '</span></span>') +
+	const folderSummary = !topLevelFolder ? getFileTreeFolderSummary(curFolderInfo.folder, gitFiles) : null;
+	const folderTooltip = folderSummary !== null ? (folderSummary.files !== 1 ? t('{0} files', folderSummary.files) : t('{0} file', folderSummary.files)) : '';
+
+	return (topLevelFolder ? '' : '<li' + (curFolderInfo.folder.open ? '' : ' class="closed"') + ' data-pathseg="' + encodeURIComponent(curFolderInfo.pathSeg) + '"><span class="fileTreeFolder' + (curFolderInfo.folder.reviewed ? '' : ' pendingReview') + '" title="./' + escapeHtml(curFolderInfo.folder.folderPath) + '" data-folderpath="' + encodeURIComponent(curFolderInfo.folder.folderPath) + '"><span class="fileTreeFolderIcon">' + fileIcons.getFolderIcon(curFolderInfo.folder.name, curFolderInfo.folder.open) + '</span><span class="gitFolderName">' + escapeHtml(curFolderInfo.name) + '</span><span class="fileTreeFolderMeta" title="' + escapeHtml(folderTooltip) + '"><span class="fileTreeFolderCount">' + folderSummary!.files + '</span>' + (folderSummary!.hasTextStats ? '<span class="fileTreeFolderStats"><span class="fileTreeFileAdd">+' + folderSummary!.additions + '</span><span class="fileTreeFileDel">\u2212' + folderSummary!.deletions + '</span></span>' : '') + '</span></span>') +
 		'<ul class="fileTreeFolderContents' + (curFolderInfo.folder.open ? '' : ' hidden') + '">' + children.join('') + '</ul>' +
 		(topLevelFolder ? '' : '</li>');
 }
@@ -304,11 +307,14 @@ function generateFileTreeLeafHtml(name: string, leaf: FileTreeLeaf, gitFiles: Re
 		const nameHtml = dirEnd > -1
 			? '<span class="gitFileName ' + fileTreeFile.type + '">' + escapeHtml(name.substring(dirEnd + 1)) + '</span>' + renamedFromHtml + '<span class="gitFileDir">' + escapeHtml(name.substring(0, dirEnd)) + '</span>'
 			: '<span class="gitFileName ' + fileTreeFile.type + '">' + escapedName + '</span>' + renamedFromHtml;
+		const isBinaryFile = !textFile && fileTreeFile.type !== GG.GitFileStatus.Untracked && fileTreeFile.type !== GG.GitFileStatus.Deleted;
 		const viewed = isCdvFileViewed(fileTreeFile.newFilePath);
 		const sinkActive = isCdvSinkViewedEnabled();
-		return '<li data-pathseg="' + encodedName + '"><span class="fileTreeFileRecord' + (leaf.index === fileContextMenuOpen ? ' ' + CLASS_CONTEXT_MENU_ACTIVE : '') + (fileTreeFile.newFilePath === lastViewedFile ? ' lastViewedFile' : '') + (viewed ? ' viewedFile' : '') + (viewed && sinkActive ? ' sinkViewed' : '') + '" data-index="' + leaf.index + '"><button type="button" class="cdvViewedCheck' + (viewed ? ' checked' : '') + '" aria-pressed="' + (viewed ? 'true' : 'false') + '" title="' + escapeHtml(viewed ? t('Mark as Unviewed') : t('Mark as Viewed')) + '"><span class="cdvViewedCheckBox"></span></button><span class="fileTreeFile' + (diffPossible ? ' gitDiffPossible' : '') + (leaf.reviewed ? '' : ' ' + CLASS_PENDING_REVIEW) + '" title="' + (diffPossible ? t('Click to View Diff') : t('Unable to View Diff{0}', (fileTreeFile.type !== GG.GitFileStatus.Deleted ? t(' (this is a binary file)') : ''))) + ' • ' + changeTypeMessage + '"><span class="fileTreeFileBadge ' + fileTreeFile.type + '">' + fileTreeFile.type + '</span>' + fileIcons.getFileIcon(fileTreeFile.newFilePath) + '<span class="fileTreeFileText">' + nameHtml + '</span></span>' +
+		return '<li data-pathseg="' + encodedName + '"><span class="fileTreeFileRecord' + (textFile ? ' hasDiffStats' : '') + (leaf.index === fileContextMenuOpen ? ' ' + CLASS_CONTEXT_MENU_ACTIVE : '') + (fileTreeFile.newFilePath === lastViewedFile ? ' lastViewedFile' : '') + (viewed ? ' viewedFile' : '') + (viewed && sinkActive ? ' sinkViewed' : '') + '" data-index="' + leaf.index + '"><button type="button" class="cdvViewedCheck' + (viewed ? ' checked' : '') + '" aria-pressed="' + (viewed ? 'true' : 'false') + '" title="' + escapeHtml(viewed ? t('Mark as Unviewed') : t('Mark as Viewed')) + '"><span class="cdvViewedCheckBox"></span></button><span class="fileTreeFile' + (diffPossible ? ' gitDiffPossible' : '') + (leaf.reviewed ? '' : ' ' + CLASS_PENDING_REVIEW) + '" title="' + (diffPossible ? t('Click to View Diff') : t('Unable to View Diff{0}', (fileTreeFile.type !== GG.GitFileStatus.Deleted ? t(' (this is a binary file)') : ''))) + ' • ' + changeTypeMessage + '"><span class="fileTreeFileBadge ' + fileTreeFile.type + '">' + fileTreeFile.type + '</span>' + fileIcons.getFileIcon(fileTreeFile.newFilePath) + '<span class="fileTreeFileText">' + nameHtml + '</span></span>' +
 			(initialState.config.enhancedAccessibility ? '<span class="fileTreeFileType" title="' + changeTypeMessage + '">' + fileTreeFile.type + '</span>' : '') +
-			(textFile ? '<span class="fileTreeFileAddDel">' + generateChangeBarHtml(fileTreeFile.additions!, fileTreeFile.deletions!, Math.round(8 + 52 * (fileTreeFile.additions! + fileTreeFile.deletions!) / fileViewMaxLinesChanged)) + '<span class="fileTreeFileAdd" title="' + (fileTreeFile.additions !== 1 ? t('{0} additions', fileTreeFile.additions) : t('{0} addition', fileTreeFile.additions)) + '">+' + fileTreeFile.additions + '</span><span class="fileTreeFileDel" title="' + (fileTreeFile.deletions !== 1 ? t('{0} deletions', fileTreeFile.deletions) : t('{0} deletion', fileTreeFile.deletions)) + '">\u2212' + fileTreeFile.deletions + '</span></span>' : '') +
+			(textFile
+				? '<span class="fileTreeFileAddDel">' + generateChangeBarHtml(fileTreeFile.additions!, fileTreeFile.deletions!, Math.round(8 + 52 * (fileTreeFile.additions! + fileTreeFile.deletions!) / fileViewMaxLinesChanged)) + '<span class="fileTreeFileAdd" title="' + (fileTreeFile.additions !== 1 ? t('{0} additions', fileTreeFile.additions) : t('{0} addition', fileTreeFile.additions)) + '">+' + fileTreeFile.additions + '</span><span class="fileTreeFileDel" title="' + (fileTreeFile.deletions !== 1 ? t('{0} deletions', fileTreeFile.deletions) : t('{0} deletion', fileTreeFile.deletions)) + '">\u2212' + fileTreeFile.deletions + '</span></span>'
+				: (isBinaryFile ? '<span class="fileTreeFileBinary" title="' + t('Binary file') + '">BIN</span>' : '')) +
 			(fileTreeFile.newFilePath === lastViewedFile ? '<span id="cdvLastFileViewed" title="' + t('Last File Viewed') + '">' + SVG_ICONS.eyeOpen + '</span>' : '') +
 			'<span class="copyGitFile fileTreeFileAction" title="' + t('Copy Absolute File Path to Clipboard') + '">' + SVG_ICONS.copy + '</span>' +
 			(fileTreeFile.type !== GG.GitFileStatus.Deleted
@@ -319,6 +325,75 @@ function generateFileTreeLeafHtml(name: string, leaf: FileTreeLeaf, gitFiles: Re
 	} else {
 		return '<li data-pathseg="' + encodedName + '"><span class="fileTreeRepo" data-path="' + encodeURIComponent(leaf.path) + '" title="' + t('Click to View Repository') + '"><span class="fileTreeRepoIcon">' + SVG_ICONS.closedFolder + '</span>' + escapedName + '</span></li>';
 	}
+}
+
+function setAllFileTreeFoldersOpen(folder: FileTreeFolder, open: boolean) {
+	Object.keys(folder.contents).forEach((key) => {
+		const item = folder.contents[key];
+		if (item.type === 'folder') {
+			item.open = open;
+			setAllFileTreeFoldersOpen(item, open);
+		}
+	});
+}
+
+function getFileTreeFolderOpenStats(folder: FileTreeFolder): { total: number, openCount: number, closedCount: number } {
+	let total = 0, openCount = 0, closedCount = 0;
+	const compact = initialState.config.commitDetailsView.fileTreeCompactFolders;
+	Object.keys(folder.contents).forEach((key) => {
+		const item = folder.contents[key];
+		if (item.type === 'folder') {
+			const target = compact ? getCurrentFolderInfo(item, item.name, item.name).folder : item;
+			total++;
+			if (target.open) {
+				openCount++;
+			} else {
+				closedCount++;
+			}
+			const nested = getFileTreeFolderOpenStats(target);
+			total += nested.total;
+			openCount += nested.openCount;
+			closedCount += nested.closedCount;
+		}
+	});
+	return { total: total, openCount: openCount, closedCount: closedCount };
+}
+
+function getFileTreeFolderSummary(folder: FileTreeFolder, gitFiles: ReadonlyArray<GG.GitFileChange>): { files: number, additions: number, deletions: number, hasTextStats: boolean } {
+	let files = 0, additions = 0, deletions = 0, hasTextStats = false;
+	Object.keys(folder.contents).forEach((key) => {
+		const item = folder.contents[key];
+		if (item.type === 'folder') {
+			const sub = getFileTreeFolderSummary(item, gitFiles);
+			files += sub.files;
+			additions += sub.additions;
+			deletions += sub.deletions;
+			if (sub.hasTextStats) hasTextStats = true;
+		} else if (item.type === 'file') {
+			files++;
+			const f = gitFiles[item.index];
+			if (f && f.additions !== null && f.deletions !== null) {
+				hasTextStats = true;
+				additions += f.additions;
+				deletions += f.deletions;
+			}
+		}
+	});
+	return { files: files, additions: additions, deletions: deletions, hasTextStats: hasTextStats };
+}
+
+function getFolderByPath(folder: FileTreeFolder, folderPath: string): FileTreeFolder | null {
+	const path = folderPath.split('/');
+	let cur = folder;
+	for (let i = 0; i < path.length; i++) {
+		const next = cur.contents[path[i]];
+		if (typeof next !== 'undefined' && next.type === 'folder') {
+			cur = next;
+		} else {
+			return null;
+		}
+	}
+	return cur;
 }
 
 function alterFileTreeFolderOpen(folder: FileTreeFolder, folderPath: string, open: boolean) {

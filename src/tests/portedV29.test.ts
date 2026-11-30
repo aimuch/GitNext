@@ -186,21 +186,89 @@ describe('Ported v2.9 Features', () => {
     assert.equal(isUnsafeRefName('HEAD@{1}'), true);
   });
 
-  it('exposes v2.9.3 iconColorStyle default and settings schema / l10n parity', async () => {
+  it('exposes v2.9.3–v2.9.8 config defaults and settings schema / l10n parity', async () => {
     const { getConfig } = await import('../config');
+    const { initStandaloneConfig, updateStandaloneSetting } = await import('../platform/vscode');
     assert.equal(getConfig().iconColorStyle, 'monochrome');
+    assert.equal(getConfig().commitDetailsView.fileTreeDefaultExpanded, true);
+    assert.equal(getConfig().commitDetailsView.statGuides, true);
+
+    const cfgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitmap-cfg-'));
+    try {
+      initStandaloneConfig(cfgDir);
+      await updateStandaloneSetting('git-map.commitDetailsView.fileView.fileTree.defaultState', 'collapsed');
+      await updateStandaloneSetting('git-map.commitDetailsView.fileView.statGuides', false);
+      assert.equal(getConfig().commitDetailsView.fileTreeDefaultExpanded, false);
+      assert.equal(getConfig().commitDetailsView.statGuides, false);
+
+      await updateStandaloneSetting('git-map.commitDetailsView.fileView.fileTree.defaultState', 'expanded');
+      await updateStandaloneSetting('git-map.commitDetailsView.fileView.statGuides', true);
+      assert.equal(getConfig().commitDetailsView.fileTreeDefaultExpanded, true);
+      assert.equal(getConfig().commitDetailsView.statGuides, true);
+    } finally {
+      fs.rmSync(cfgDir, { recursive: true, force: true });
+    }
 
     const rootDir = path.resolve(__dirname, '..', '..');
     const schema = JSON.parse(fs.readFileSync(path.join(rootDir, 'resources', 'settings-schema.json'), 'utf8'));
-    assert.equal(schema.source, 'vscode-git-map 2.9.3');
+    assert.equal(schema.source, 'vscode-git-map 2.9.8');
     assert.equal(schema.properties['git-map.ui.iconColorStyle']?.default, 'monochrome');
     assert.deepEqual(schema.properties['git-map.ui.iconColorStyle']?.enum, ['monochrome', 'colorful']);
+    assert.equal(schema.properties['git-map.commitDetailsView.fileView.fileTree.defaultState']?.default, 'expanded');
+    assert.deepEqual(schema.properties['git-map.commitDetailsView.fileView.fileTree.defaultState']?.enum, ['expanded', 'collapsed']);
+    assert.equal(schema.properties['git-map.commitDetailsView.fileView.statGuides']?.default, true);
 
     const zhBundle = JSON.parse(fs.readFileSync(path.join(rootDir, 'l10n', 'bundle.l10n.zh-cn.json'), 'utf8'));
     assert.equal(zhBundle['Icon colour style'], '图标配色风格');
     assert.equal(zhBundle['Colorful'], '彩色');
     assert.equal(zhBundle['Monochrome'], '单色');
     assert.equal(zhBundle['Live Preview: Custom Remotes'], '实时预览：自定义远程');
+    assert.equal(zhBundle['Commit Details View'], '提交详情视图');
+    assert.equal(zhBundle['Expand All Folders'], '全部展开文件夹');
+    assert.equal(zhBundle['Collapse All Folders'], '全部折叠文件夹');
+    assert.equal(zhBundle['Binary file'], '二进制文件');
+    assert.equal(zhBundle['Follow Pointer'], '跟随指针');
+    assert.equal(zhBundle['Fixed (End of Description)'], '固定（说明列末尾）');
+    assert.equal(zhBundle['Fixed (End of Row)'], '固定（行最右侧）');
+  });
+
+  it('ports v2.9.4–v2.9.8 CDV file tree badges, alignment guides, ghost ref avoidance, and floating bar positioning', () => {
+    const rootDir = path.resolve(__dirname, '..', '..');
+    const fileTreeTs = fs.readFileSync(path.join(rootDir, 'web', 'fileTree.ts'), 'utf8');
+    for (const token of ['getFileTreeFolderSummary', 'getFileTreeFolderOpenStats', 'fileTreeFileBinary', 'hasDiffStats', 'cdvViewedCheck', 'lastViewedFile']) {
+      assert.ok(fileTreeTs.includes(token), `web/fileTree.ts should include ${token}`);
+    }
+
+    const cdvFileViewTs = fs.readFileSync(path.join(rootDir, 'web', 'cdvFileView.ts'), 'utf8');
+    for (const token of ['toggleAllFolders', 'cdvToggleAllFolders', "position === 'Description'", 'Expand Folder & Subfolders']) {
+      assert.ok(cdvFileViewTs.includes(token), `web/cdvFileView.ts should include ${token}`);
+    }
+
+    const rowActionsTs = fs.readFileSync(path.join(rootDir, 'web', 'rowActions.ts'), 'utf8');
+    assert.ok(rowActionsTs.includes('ROW_ACTIONS_GHOST_GAP'));
+    assert.ok(rowActionsTs.includes('overlapsGhost'));
+
+    const webMainTs = fs.readFileSync(path.join(rootDir, 'web', 'main.ts'), 'utf8');
+    for (const token of ['isInteractiveRowTarget', 'openCreateBranchForCommit', 'applyFileStatGuides', 'fileTreeDefaultExpanded']) {
+      assert.ok(webMainTs.includes(token), `web/main.ts should include ${token}`);
+    }
+
+    const settingsCatsTs = fs.readFileSync(path.join(rootDir, 'web', 'settingsCategories.ts'), 'utf8');
+    assert.ok(settingsCatsTs.includes("id: 'commit-details'"));
+    assert.ok(settingsCatsTs.includes("key: 'commitRow.actionsPosition'"));
+
+    const settingsWidgetTs = fs.readFileSync(path.join(rootDir, 'web', 'settingsWidget.ts'), 'utf8');
+    assert.ok(settingsWidgetTs.includes("case 'cdvFileView':"));
+    assert.ok(settingsWidgetTs.includes('syncRowActionsPosition'));
+
+    const indexHtml = fs.readFileSync(path.join(rootDir, 'public', 'index.html'), 'utf8');
+    for (const id of ['cfgRowActionsPosition', 'cfgCdvFileViewType', 'cfgCdvTreeDefaultState', 'cfgCdvCompactFolders', 'cfgCdvStatGuides', 'btnOpenCdvSettingsFromGraph']) {
+      assert.ok(indexHtml.includes(id), `public/index.html should contain ${id}`);
+    }
+
+    const appJs = fs.readFileSync(path.join(rootDir, 'public', 'app.js'), 'utf8');
+    assert.ok(appJs.includes("'git-map.commitRow.actionsPosition'"));
+    assert.ok(appJs.includes("'git-map.commitDetailsView.fileView.statGuides'"));
   });
 
   it('wires App Settings icon color style, graph controls, and macOS 27 Liquid Glass end-to-end', () => {

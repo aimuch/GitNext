@@ -1,26 +1,26 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 
-contextBridge.exposeInMainWorld('gitMapDesktop', {
+contextBridge.exposeInMainWorld('gitNextDesktop', {
   isElectron: true,
   platform: process.platform,
-  pickLocalFolder: (): Promise<string | null> => ipcRenderer.invoke('gitmap:pickLocalFolder'),
+  pickLocalFolder: (): Promise<string | null> => ipcRenderer.invoke('gitnext:pickLocalFolder'),
   pickLocalFile: (filters?: { name: string; extensions: string[] }[]): Promise<string | null> =>
-    ipcRenderer.invoke('gitmap:pickLocalFile', filters),
+    ipcRenderer.invoke('gitnext:pickLocalFile', filters),
   setNativeTheme: (theme: 'system' | 'dark' | 'light'): Promise<void> =>
-    ipcRenderer.invoke('gitmap:setNativeTheme', theme),
+    ipcRenderer.invoke('gitnext:setNativeTheme', theme),
   setLiquidGlass: (pref: 'auto' | 'on' | 'off'): Promise<void> =>
-    ipcRenderer.invoke('gitmap:setLiquidGlass', pref),
+    ipcRenderer.invoke('gitnext:setLiquidGlass', pref),
   setAppIcon: (opts: { style: string; iconTheme: 'auto' | 'dark' | 'light'; uiTheme?: 'system' | 'dark' | 'light'; persist?: boolean }): Promise<void> =>
-    ipcRenderer.invoke('gitmap:setAppIcon', opts),
-  closeOrHideWindow: (): Promise<void> => ipcRenderer.invoke('gitmap:closeOrHideWindow'),
+    ipcRenderer.invoke('gitnext:setAppIcon', opts),
+  closeOrHideWindow: (): Promise<void> => ipcRenderer.invoke('gitnext:closeOrHideWindow'),
   onMenuAction: (callback: (action: string) => void) => {
-    ipcRenderer.on('gitmap:menuAction', (_event, action: string) => callback(action));
+    ipcRenderer.on('gitnext:menuAction', (_event, action: string) => callback(action));
   },
   onFullscreenChanged: (callback: (isFullScreen: boolean) => void) => {
-    ipcRenderer.on('gitmap:fullscreenChanged', (_event, isFullScreen: boolean) => callback(isFullScreen));
+    ipcRenderer.on('gitnext:fullscreenChanged', (_event, isFullScreen: boolean) => callback(isFullScreen));
   },
   onMainError: (callback: (message: string) => void) => {
-    ipcRenderer.on('gitmap:mainError', (_event, message: string) => callback(message));
+    ipcRenderer.on('gitnext:mainError', (_event, message: string) => callback(message));
   },
   /** The local path of a file dropped onto the window (for drag & drop uploads). */
   getPathForFile: (file: File): string => {

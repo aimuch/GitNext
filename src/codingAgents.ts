@@ -1,6 +1,7 @@
 import * as cp from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { LEGACY_AGENT_HOOK_MARKERS, LEGACY_MCP_SERVER_KEY } from './legacyName';
 import { isRemoteRepo, readRepoFileBuffer, writeRepoFileBuffer } from './remote/repoTransport';
 import { CodingAgentId, CodingAgentStatus } from './types';
 
@@ -44,8 +45,8 @@ const AGENT_DEFINITIONS: ReadonlyArray<{
 	}
 ];
 
-const HOOK_START_MARKER = '# BEGIN git-map-agent-hook';
-const HOOK_END_MARKER = '# END git-map-agent-hook';
+const HOOK_START_MARKER = '# BEGIN gitnext-agent-hook';
+const HOOK_END_MARKER = '# END gitnext-agent-hook';
 
 function checkBinaryOnPath(bin: string): Promise<boolean> {
 	return new Promise((resolve) => {
@@ -64,19 +65,19 @@ function getMcpRootKey(agentId: CodingAgentId): 'servers' | 'mcpServers' {
 	return agentId === 'copilot-chat' ? 'servers' : 'mcpServers';
 }
 
-export function hasGitMapMcpEntry(rawJson: string, agentId: CodingAgentId): boolean {
+export function hasGitNextMcpEntry(rawJson: string, agentId: CodingAgentId): boolean {
 	try {
 		const parsed = JSON.parse(rawJson);
 		if (typeof parsed !== 'object' || parsed === null) return false;
 		const key = getMcpRootKey(agentId);
 		const map = parsed[key];
-		return typeof map === 'object' && map !== null && typeof map['git-map'] === 'object' && map['git-map'] !== null;
+		return typeof map === 'object' && map !== null && typeof map['gitnext'] === 'object' && map['gitnext'] !== null;
 	} catch (_) {
 		return false;
 	}
 }
 
-export function upsertGitMapMcpJson(
+export function upsertGitNextMcpJson(
 	existingRaw: string,
 	agentId: CodingAgentId,
 	serverScriptPath: string,
@@ -98,34 +99,38 @@ export function upsertGitMapMcpJson(
 	const existingMap = typeof root[key] === 'object' && root[key] !== null && !Array.isArray(root[key])
 		? Object.assign({}, root[key] as Record<string, unknown>)
 		: {};
+	// Entries written before the rename are replaced by (or removed with) the GitNext one.
+	delete existingMap[LEGACY_MCP_SERVER_KEY];
 	if (enable) {
-		existingMap['git-map'] = {
+		existingMap['gitnext'] = {
 			command: 'node',
 			args: [serverScriptPath, '--mcp', '--repo', repoRoot]
 		};
 	} else {
-		delete existingMap['git-map'];
+		delete existingMap['gitnext'];
 	}
 	root[key] = existingMap;
 	return JSON.stringify(root, null, '\t') + '\n';
 }
 
+function hookBlockRegex(start: string, end: string): RegExp {
+	const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	return new RegExp(esc(start) + '[\\s\\S]*?' + esc(end) + '\\n?', 'g');
+}
+
 export function upsertAgentHookScript(existingHook: string, agentId: CodingAgentId, enable: boolean): string {
-	const blockRegex = new RegExp(
-		HOOK_START_MARKER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
-		'[\\s\\S]*?' +
-		HOOK_END_MARKER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
-		'\\n?',
-		'g'
-	);
-	const stripped = existingHook.replace(blockRegex, '').replace(/\s+$/, '');
+	// Also drop blocks installed before the rename so they are not left behind.
+	const stripped = existingHook
+		.replace(hookBlockRegex(HOOK_START_MARKER, HOOK_END_MARKER), '')
+		.replace(hookBlockRegex(LEGACY_AGENT_HOOK_MARKERS.start, LEGACY_AGENT_HOOK_MARKERS.end), '')
+		.replace(/\s+$/, '');
 	if (!enable) {
 		return stripped === '' || stripped === '#!/bin/sh' ? '' : stripped + '\n';
 	}
 	const shebang = stripped.startsWith('#!') ? '' : '#!/bin/sh\n';
 	const block = [
 		HOOK_START_MARKER + ' (' + agentId + ')',
-		'# Git Map local context trailer hint for coding agents',
+		'# GitNext local context trailer hint for coding agents',
 		'if [ -n "$1" ] && [ -f "$1" ]; then',
 		'\t:',
 		'fi',
@@ -181,7 +186,7 @@ export async function detectCodingAgents(repoRoot: string | null, defaultAgent: 
 			const relMcp = getMcpRelConfigPath(def.id);
 			const mcpBuf = await readRepoFileBuffer(repoRoot, relMcp, 65536);
 			if (mcpBuf !== null) {
-				mcpConfigured = hasGitMapMcpEntry(mcpBuf.toString('utf8'), def.id);
+				mcpConfigured = hasGitNextMcpEntry(mcpBuf.toString('utf8'), def.id);
 			}
 			hooksConfigured = hookContent.includes(HOOK_START_MARKER + ' (' + def.id + ')') ||
 				(def.kind === 'cli' && hookContent.includes(HOOK_START_MARKER));
@@ -211,7 +216,7 @@ export async function toggleCodingAgentMcp(
 	try {
 		const existingBuf = await readRepoFileBuffer(repoRoot, relPath, 65536);
 		const existing = existingBuf !== null ? existingBuf.toString('utf8') : '';
-		const next = upsertGitMapMcpJson(existing, agentId, serverScript, repoRoot, enable);
+		const next = upsertGitNextMcpJson(existing, agentId, serverScript, repoRoot, enable);
 		await writeRepoFileBuffer(repoRoot, relPath, next);
 		return { ok: true, configPath: configPath, error: null };
 	} catch (err) {

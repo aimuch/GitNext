@@ -429,9 +429,9 @@ export interface WorkspaceConfiguration {
   update(section: string, value: any, configurationTarget?: ConfigurationTarget | boolean | null): Thenable<void>;
 }
 
-let settingsFilePath = path.join(os.homedir(), '.gitmap', 'settings.json');
+let settingsFilePath = path.join(os.homedir(), '.gitnext', 'settings.json');
 let settingsData: { [fullKey: string]: any } = {
-  'git-map.ai.provider': 'DeepSeek'
+  'gitnext.ai.provider': 'DeepSeek'
 };
 const configChangeEmitter = new EventEmitter<ConfigurationChangeEvent>();
 
@@ -441,7 +441,7 @@ export function initStandaloneConfig(dataDir: string, defaultLanguage?: string) 
     if (fs.existsSync(settingsFilePath)) {
       const loaded = JSON.parse(fs.readFileSync(settingsFilePath, 'utf8'));
       if (loaded && typeof loaded === 'object') {
-        settingsData = Object.assign({ 'git-map.ai.provider': 'DeepSeek' }, loaded);
+        settingsData = Object.assign({ 'gitnext.ai.provider': 'DeepSeek' }, loaded);
       }
     }
   } catch (_) {}
@@ -668,7 +668,7 @@ class StandaloneWebviewPanel implements WebviewPanel {
       },
       set html(val: string) {
         self._html = val;
-        if (self.viewType === 'git-map') {
+        if (self.viewType === 'gitnext') {
           hostBridge.setGraphHtml(val);
         } else {
           // Auxiliary panels (Visual File History, File Time Machine, ...) are shown in their own workspace tab
@@ -683,7 +683,7 @@ class StandaloneWebviewPanel implements WebviewPanel {
       onDidReceiveMessage: self.messageEmitter.event,
       postMessage(message: any): Thenable<boolean> {
         if (self.disposed) return Promise.resolve(false);
-        if (self.viewType === 'git-map') {
+        if (self.viewType === 'gitnext') {
           hostBridge.getHandlers().onGraphPostMessage?.(message);
         } else {
           hostBridge.getHandlers().onPanelPostMessage?.(self.panelId, message);
@@ -724,8 +724,8 @@ class StandaloneWebviewPanel implements WebviewPanel {
     if (this.disposed) return;
     this.disposed = true;
     activePanels.delete(this.panelId);
-    if (activeGitMapPanel === this) {
-      activeGitMapPanel = null;
+    if (activeGitNextPanel === this) {
+      activeGitNextPanel = null;
     }
     this.disposeEmitter.fire();
     this.disposeEmitter.dispose();
@@ -734,11 +734,11 @@ class StandaloneWebviewPanel implements WebviewPanel {
   }
 }
 
-let activeGitMapPanel: StandaloneWebviewPanel | null = null;
+let activeGitNextPanel: StandaloneWebviewPanel | null = null;
 const activePanels = new Map<string, StandaloneWebviewPanel>();
 
-export function dispatchMessageToGitMapPanel(msg: any): void {
-  activeGitMapPanel?.receiveFromClient(msg);
+export function dispatchMessageToGitNextPanel(msg: any): void {
+  activeGitNextPanel?.receiveFromClient(msg);
 }
 
 export function dispatchMessageToPanel(panelId: string, msg: any): void {
@@ -791,11 +791,11 @@ export const commands = {
     }
     if (command === 'vscode.diff') {
       const [leftUri, rightUri, title, options] = rest as [Uri, Uri, string, any];
-      const leftData = leftUri.scheme === 'git-map'
+      const leftData = leftUri.scheme === 'gitnext'
         ? decodeDiffUri(leftUri)
         : { repo: '', filePath: leftUri.fsPath, commit: '*', exists: true };
       let rightData: { repo: string; filePath: string; commit: string; exists: boolean };
-      if (rightUri.scheme === 'git-map') {
+      if (rightUri.scheme === 'gitnext') {
         rightData = decodeDiffUri(rightUri);
       } else {
         const rightFs = rightUri.fsPath.replace(/\\/g, '/');
@@ -811,7 +811,7 @@ export const commands = {
           : leftData.filePath !== rightData.filePath
             ? GitFileStatus.Renamed
             : GitFileStatus.Modified;
-      const hideUnchanged = !!workspace.getConfiguration('git-map').get<boolean>('diff.hideUnchangedRegions', false);
+      const hideUnchanged = !!workspace.getConfiguration('gitnext').get<boolean>('diff.hideUnchangedRegions', false);
       hostBridge.getHandlers().onOpenDiff?.({
         repo,
         title: title || rightData.filePath,
@@ -828,11 +828,11 @@ export const commands = {
     if (command === 'vscode.changes') {
       const [title, resources] = rest as [string, [Uri, Uri, Uri][]];
       const files = resources.map(([, leftUri, rightUri]) => {
-        const leftData = leftUri.scheme === 'git-map'
+        const leftData = leftUri.scheme === 'gitnext'
           ? decodeDiffUri(leftUri)
           : { repo: '', filePath: leftUri.fsPath, commit: '*', exists: true };
         let rightData: { repo: string; filePath: string; commit: string; exists: boolean };
-        if (rightUri.scheme === 'git-map') {
+        if (rightUri.scheme === 'gitnext') {
           rightData = decodeDiffUri(rightUri);
         } else {
           const rightFs = rightUri.fsPath.replace(/\\/g, '/');
@@ -856,7 +856,7 @@ export const commands = {
           type: statusType
         };
       });
-      const hideUnchanged = !!workspace.getConfiguration('git-map').get<boolean>('diff.hideUnchangedRegions', false);
+      const hideUnchanged = !!workspace.getConfiguration('gitnext').get<boolean>('diff.hideUnchangedRegions', false);
       hostBridge.getHandlers().onOpenMultiDiff?.({
         title: title || 'Changes',
         files,
@@ -866,7 +866,7 @@ export const commands = {
     }
     if (command === 'vscode.open') {
       const [uri, options] = rest as [Uri, any];
-      if (uri.scheme === 'git-map') {
+      if (uri.scheme === 'gitnext') {
         const data = decodeDiffUri(uri);
         hostBridge.getHandlers().onOpenFile?.({
           repo: data.repo,
@@ -1057,7 +1057,7 @@ async function showQuickPick<T extends QuickPickItem>(
   return items[indices[0]];
 }
 
-/* Editor Tabs (GitMap has no VS Code editor tabs: these exist so code shared with vscode-git-map compiles unchanged) */
+/* Editor Tabs (GitNext has no VS Code editor tabs: these exist so code shared with vscode-gitnext compiles unchanged) */
 
 export class TabInputText {
   constructor(public readonly uri: Uri) {}
@@ -1104,8 +1104,8 @@ export const window = {
     const col = typeof showOptions === 'number' ? showOptions : showOptions?.viewColumn;
     const panel = new StandaloneWebviewPanel(viewType, title, col, options || {});
     activePanels.set(panel.panelId, panel);
-    if (viewType === 'git-map') {
-      activeGitMapPanel = panel;
+    if (viewType === 'gitnext') {
+      activeGitNextPanel = panel;
     }
     return panel;
   },
@@ -1301,7 +1301,7 @@ export const env = {
   }
 };
 
-/* Extension Settings schema (resources/settings-schema.json, generated from vscode-git-map's package.json) */
+/* Extension Settings schema (resources/settings-schema.json, generated from vscode-gitnext's package.json) */
 
 let settingsSchemaCache: { [key: string]: { default?: unknown; type?: unknown; enum?: unknown[] } } | null = null;
 
@@ -1320,7 +1320,7 @@ export function getSettingsSchema(): { [key: string]: { default?: unknown; type?
 export const extensions = {
   all: [] as any[],
   getExtension(id: string): any {
-    if (id !== 'aimdev.git-map') return undefined;
+    if (id !== 'aimdev.gitnext') return undefined;
     // Enough of the extension's manifest for code that enumerates its settings (e.g. the Settings panel)
     return { id, packageJSON: { contributes: { configuration: [{ properties: getSettingsSchema() }] } } };
   }

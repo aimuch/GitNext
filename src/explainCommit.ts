@@ -237,7 +237,7 @@ export async function translateNaturalLanguageToSearchQuery(
 	const authorSample = authors.slice(0, 25).join(', ');
 	const branchSample = branches.slice(0, 20).join(', ');
 	const prompt = [
-		'Translate the user\'s natural-language Git history search into a SINGLE LINE of Git Map search operators.',
+		'Translate the user\'s natural-language Git history search into a SINGLE LINE of GitNext search operators.',
 		'Supported operators (enclose multi-word values in double quotes):',
 		'- author:<name or email>   (e.g. author:"Jane Doe" or author:andy)',
 		'- message:<word or phrase> (e.g. message:timeout or message:"rate limit")',

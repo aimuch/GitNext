@@ -903,7 +903,7 @@ export class GitWorkflowService {
 
     // Create safety backup ref so Restore History Backup can undo at any time
     const headHash = (await this.dataSource.execGitRaw(repo, ['rev-parse', 'HEAD'])).stdout.toString('utf8').trim();
-    const backupRef = `refs/gitmap-backup/rebase-${Date.now()}`;
+    const backupRef = `refs/gitnext-backup/rebase-${Date.now()}`;
     await this.dataSource.execGitRaw(repo, ['update-ref', backupRef, headHash]);
 
     // Build todo list & editor message queue: Git opens GIT_EDITOR once per `reword`, and once at the END of a
@@ -941,7 +941,7 @@ export class GitWorkflowService {
       });
       let remoteTmp = '';
       try {
-        remoteTmp = await sshManager.createRemoteTempDir(remote.hostId, 'git-map-rebase-', files);
+        remoteTmp = await sshManager.createRemoteTempDir(remote.hostId, 'gitnext-rebase-', files);
         const seqSh = `#!/bin/sh\ncp ${quotePosixArg(remoteTmp + '/todo.txt')} "$1"\n`;
         const editSh = [
           '#!/bin/sh',
@@ -964,7 +964,7 @@ export class GitWorkflowService {
         if (remoteTmp) await sshManager.removeRemoteDir(remote.hostId, remoteTmp);
       }
     } else {
-      const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'gitmap-rebase-'));
+      const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'gitnext-rebase-'));
       try {
         await fs.promises.writeFile(path.join(tmpDir, 'todo.txt'), todoText, 'utf8');
         await fs.promises.writeFile(path.join(tmpDir, 'idx.txt'), '0', 'utf8');
@@ -1527,7 +1527,7 @@ export class GitWorkflowService {
       const headHash = (await this.dataSource.execGitRaw(repo, ['rev-parse', '--verify', 'HEAD'])).stdout.toString('utf8').trim();
       if (headHash) {
         hasHead = true;
-        backupRef = `refs/gitmap-backup/compose-${Date.now()}`;
+        backupRef = `refs/gitnext-backup/compose-${Date.now()}`;
         await this.dataSource.execGitRaw(repo, ['update-ref', backupRef, headHash]);
       }
     } catch { /* unborn branch */ }
@@ -1570,7 +1570,7 @@ export class GitWorkflowService {
     } catch {
       throw new Error('Cannot soft-reset the initial root commit.');
     }
-    const backupRef = `refs/gitmap-backup/undo-${Date.now()}`;
+    const backupRef = `refs/gitnext-backup/undo-${Date.now()}`;
     await this.dataSource.execGitRaw(repo, ['update-ref', backupRef, headHash]);
     await this.dataSource.execGitRaw(repo, ['reset', '--soft', 'HEAD~1']);
     const newHead = (await this.dataSource.execGitRaw(repo, ['rev-parse', '--verify', 'HEAD'])).stdout.toString('utf8').trim();

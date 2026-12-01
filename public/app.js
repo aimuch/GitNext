@@ -158,9 +158,9 @@
       layoutSplitLrShort: '左右分栏',
       layoutSplitTbShort: '上下分栏',
       swapPanesShort: '调换位置',
-      commitHistoryPane: '提交历史 (Git Map)',
+      commitHistoryPane: '提交历史 (GitNext)',
       repoFilesPane: '仓库文件资源管理器',
-      combinedSplitTab: 'Git Map · 仓库文件',
+      combinedSplitTab: 'GitNext · 仓库文件',
       inlinePreview: '内联预览',
       navGraph: '图谱与工作台',
       iconColorStyleHeader: '图标配色风格',
@@ -366,9 +366,9 @@
       layoutSplitLrShort: 'Left / Right',
       layoutSplitTbShort: 'Top / Bottom',
       swapPanesShort: 'Swap Panes',
-      commitHistoryPane: 'Commit History (Git Map)',
+      commitHistoryPane: 'Commit History (GitNext)',
       repoFilesPane: 'Repository File Explorer',
-      combinedSplitTab: 'Git Map · Files',
+      combinedSplitTab: 'GitNext · Files',
       inlinePreview: 'Inline Preview',
       navGraph: 'Graph & Workbench',
       iconColorStyleHeader: 'Icon Color Style',
@@ -422,26 +422,26 @@
   };
 
   const APP_ICON_STYLES = [
-    { id: 'classic', zh: '经典分支', en: 'Classic Graph', subZh: '三路提交与合并曲线', subEn: '3-lane branch & merge' },
-    { id: 'metro', zh: '地铁星图', en: 'Metro Map', subZh: '45° 枢纽换乘线路图', subEn: 'Transit interchange map' },
-    { id: 'neon', zh: '极光脉冲', en: 'Aurora Pulse', subZh: '流光渐变分叉与合流', subEn: 'Gradient S-curve flow' },
-    { id: 'compass', zh: '领航罗盘', en: 'Code Compass', subZh: '远端探索与分支指针', subEn: 'Navigation & fork needle' },
-    { id: 'isometric', zh: '立体晶格', en: 'Isometric Cube', subZh: '三维几何节点拓扑', subEn: '3D node topology cube' },
-    { id: 'minimal', zh: '极简墨白', en: 'Minimal Mono', subZh: '高对比纯粹几何线条', subEn: 'Monochrome Swiss glyph' }
+    { id: 'classic', zh: '经典分支', en: 'Classic Graph', subZh: '提交图连成的 N 与下一步箭头', subEn: 'Commit-graph N with next arrow' },
+    { id: 'metro', zh: '地铁星图', en: 'Metro Map', subZh: '45° 换乘线路拼出 N', subEn: 'N drawn as 45° transit lines' },
+    { id: 'neon', zh: '极光脉冲', en: 'Aurora Pulse', subZh: '流光渐变的一笔 N', subEn: 'One-stroke gradient N' },
+    { id: 'compass', zh: '领航罗盘', en: 'Code Compass', subZh: 'N 即北，箭头即指针', subEn: 'N for north, arrow as needle' },
+    { id: 'isometric', zh: '立体晶格', en: 'Isometric Cube', subZh: '立方体侧面上的透视 N', subEn: 'N traced on a 3D cube' },
+    { id: 'minimal', zh: '极简墨白', en: 'Minimal Mono', subZh: '高对比黑白 N 字标', subEn: 'Monochrome N glyph' }
   ];
   const VALID_ICON_STYLE_IDS = new Set(APP_ICON_STYLES.map((s) => s.id));
 
-  const ICONS = window.GITMAP_ICONS || {};
+  const ICONS = window.GITNEXT_ICONS || {};
 
   /* ==================== State ==================== */
   const state = {
-    lang: (localStorage.getItem('gitmap.lang') || (navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en')),
-    themePref: localStorage.getItem('gitmap.theme') || 'system',
+    lang: (localStorage.getItem('gitnext.lang') || (navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en')),
+    themePref: localStorage.getItem('gitnext.theme') || 'system',
     theme: 'dark',
-    iconStyle: localStorage.getItem('gitmap.iconStyle') || 'classic',
-    iconTheme: localStorage.getItem('gitmap.iconTheme') || 'auto',
-    iconColorStyle: localStorage.getItem('gitmap.iconColorStyle') === 'colorful' ? 'colorful' : 'monochrome',
-    liquidGlassPref: ['auto', 'on', 'off'].includes(localStorage.getItem('gitmap.liquidGlassPref') || '') ? localStorage.getItem('gitmap.liquidGlassPref') : 'auto',
+    iconStyle: localStorage.getItem('gitnext.iconStyle') || 'classic',
+    iconTheme: localStorage.getItem('gitnext.iconTheme') || 'auto',
+    iconColorStyle: localStorage.getItem('gitnext.iconColorStyle') === 'colorful' ? 'colorful' : 'monochrome',
+    liquidGlassPref: ['auto', 'on', 'off'].includes(localStorage.getItem('gitnext.liquidGlassPref') || '') ? localStorage.getItem('gitnext.liquidGlassPref') : 'auto',
     isMacLiquidGlassHost: false,
     repos: {},
     activeRepo: null,
@@ -450,11 +450,11 @@
     homeDir: '~',
     tabs: (() => {
       const coreDefs = {
-        graph: { id: 'graph', title: 'Git Map', closable: false, iconSvg: ICONS.branch },
+        graph: { id: 'graph', title: 'GitNext', closable: false, iconSvg: ICONS.branch },
         files: { id: 'files', title: '仓库文件', i18nKey: 'repoFilesTab', closable: false, iconSvg: ICONS.folderOpen }
       };
       try {
-        const order = JSON.parse(localStorage.getItem('gitmap.tabs.coreOrder') || '[]');
+        const order = JSON.parse(localStorage.getItem('gitnext.tabs.coreOrder') || '[]');
         if (Array.isArray(order) && order.length === 2 && order.includes('graph') && order.includes('files')) {
           return order.map((id) => coreDefs[id]);
         }
@@ -463,29 +463,29 @@
     })(),
     activeTabId: 'graph',
     wsLayout: (() => {
-      const saved = localStorage.getItem('gitmap.ws.layout');
+      const saved = localStorage.getItem('gitnext.ws.layout');
       if (saved === 'split-lr' || saved === 'split-rl') return 'split-lr';
       if (saved === 'split-tb' || saved === 'split-bt') return 'split-tb';
       return 'tabs';
     })(),
     primaryPaneTabId: (() => {
-      const rawLayout = localStorage.getItem('gitmap.ws.layout');
+      const rawLayout = localStorage.getItem('gitnext.ws.layout');
       if (rawLayout === 'split-rl' || rawLayout === 'split-bt') return 'files';
-      const saved = localStorage.getItem('gitmap.ws.primaryTab');
+      const saved = localStorage.getItem('gitnext.ws.primaryTab');
       return saved === 'files' ? 'files' : 'graph';
     })(),
     secondaryPaneTabId: (() => {
-      const rawLayout = localStorage.getItem('gitmap.ws.layout');
+      const rawLayout = localStorage.getItem('gitnext.ws.layout');
       if (rawLayout === 'split-rl' || rawLayout === 'split-bt') return 'graph';
-      const saved = localStorage.getItem('gitmap.ws.secondaryTab');
+      const saved = localStorage.getItem('gitnext.ws.secondaryTab');
       return saved === 'graph' ? 'graph' : 'files';
     })(),
     focusedPane: 'primary',
     wsSplitRatio: (() => {
-      const n = Number(localStorage.getItem('gitmap.ws.splitRatio'));
+      const n = Number(localStorage.getItem('gitnext.ws.splitRatio'));
       return n >= 20 && n <= 80 ? n : 52;
     })(),
-    repoInlinePreview: localStorage.getItem('gitmap.repo.inlinePreview') !== '0',
+    repoInlinePreview: localStorage.getItem('gitnext.repo.inlinePreview') !== '0',
     selectedSshHostId: null,
     sshCurrentPath: '~',
     sshParentPath: null,
@@ -544,7 +544,7 @@
   }
 
   /* ==================== Desktop Platform Detection ==================== */
-  const desktopApi = window.gitMapDesktop || null;
+  const desktopApi = window.gitNextDesktop || null;
   if (desktopApi && desktopApi.isElectron) {
     if (desktopApi.platform === 'darwin') {
       document.body.classList.add('darwin-desktop');
@@ -568,12 +568,12 @@
       else if (action === 'open-scm') openScmModal();
       else if (action === 'open-repo-files') openRepoFilesTab(false);
       else if (action === 'open-logs') openLogsModal();
-      else if (action === 'open-command-palette') window.GitMapFeatures?.openCommandPalette();
-      else if (action === 'fetch-all') window.GitMapFeatures?.fetchAllRepos();
-      else if (action === 'open-worktrees') window.GitMapFeatures?.openWorktreesModal();
-      else if (action === 'open-prs') window.GitMapFeatures?.openPullRequestsModal();
-      else if (action === 'open-rebase') window.GitMapFeatures?.openInteractiveRebaseModal();
-      else if (action === 'open-reflog') window.GitMapFeatures?.openReflogModal();
+      else if (action === 'open-command-palette') window.GitNextFeatures?.openCommandPalette();
+      else if (action === 'fetch-all') window.GitNextFeatures?.fetchAllRepos();
+      else if (action === 'open-worktrees') window.GitNextFeatures?.openWorktreesModal();
+      else if (action === 'open-prs') window.GitNextFeatures?.openPullRequestsModal();
+      else if (action === 'open-rebase') window.GitNextFeatures?.openInteractiveRebaseModal();
+      else if (action === 'open-reflog') window.GitNextFeatures?.openReflogModal();
       else if (action === 'toggle-terminal') toggleTerminalDrawer();
       else if (action === 'toggle-sidebar') document.getElementById('sidebar').classList.toggle('collapsed');
       else if (action === 'layout-tabs') setWorkspaceLayout('tabs');
@@ -599,8 +599,8 @@
   });
 
   function refreshGraphView() {
-    const frame = document.getElementById('gitMapFrame');
-    if (frame) frame.src = '/webview/git-map?t=' + Date.now();
+    const frame = document.getElementById('gitNextFrame');
+    if (frame) frame.src = '/webview/gitnext?t=' + Date.now();
   }
 
   /* ==================== Theme & Language ==================== */
@@ -625,15 +625,15 @@
     const variant = resolveAppIconVariant();
 
     try {
-      localStorage.setItem('gitmap.iconStyle', style);
-      localStorage.setItem('gitmap.iconTheme', iconMode);
+      localStorage.setItem('gitnext.iconStyle', style);
+      localStorage.setItem('gitnext.iconTheme', iconMode);
     } catch (_) {}
 
     const brandImg = document.getElementById('brandIconImg');
     if (brandImg) brandImg.src = `/resources/icons/${style}-${variant}.svg`;
     const fav = document.getElementById('appFavicon');
     if (fav) fav.href = `/resources/icons/${style}-${variant}.png`;
-    document.body.dataset.iconStyle = state.settings && state.settings['git-map.ui.iconColorStyle'] === 'colorful' ? 'colorful' : 'monochrome';
+    document.body.dataset.iconStyle = state.settings && state.settings['gitnext.ui.iconColorStyle'] === 'colorful' ? 'colorful' : 'monochrome';
 
     if ((state.initLoaded || persistNative) && desktopApi && desktopApi.setAppIcon) {
       desktopApi.setAppIcon({ style, iconTheme: iconMode, uiTheme: state.themePref, persist: !!persistNative }).catch(() => {});
@@ -649,8 +649,8 @@
       try {
         const res = await rpc('settings:updateBatch', {
           updates: {
-            'gitmap.app.iconStyle': state.iconStyle,
-            'gitmap.app.iconTheme': state.iconTheme
+            'gitnext.app.iconStyle': state.iconStyle,
+            'gitnext.app.iconTheme': state.iconTheme
           }
         });
         state.settings = res.settings || state.settings;
@@ -702,7 +702,7 @@
     state.themePref = pref === 'light' || pref === 'dark' ? pref : 'system';
     state.theme = resolveTheme(state.themePref);
     try {
-      localStorage.setItem('gitmap.theme', state.themePref);
+      localStorage.setItem('gitnext.theme', state.themePref);
     } catch (_) {}
     document.body.classList.remove('vscode-dark', 'vscode-light', 'theme-dark', 'theme-light');
     document.body.classList.add(state.theme === 'light' ? 'vscode-light' : 'vscode-dark');
@@ -723,7 +723,7 @@
 
     document.querySelectorAll('iframe').forEach((frame) => {
       try {
-        frame.contentWindow.postMessage({ __gitmapTheme: state.theme }, window.location.origin);
+        frame.contentWindow.postMessage({ __gitnextTheme: state.theme }, window.location.origin);
       } catch (_) {}
     });
     applyAppIcon();
@@ -739,11 +739,11 @@
     const next = style === 'colorful' ? 'colorful' : 'monochrome';
     state.iconColorStyle = next;
     try {
-      localStorage.setItem('gitmap.iconColorStyle', next);
+      localStorage.setItem('gitnext.iconColorStyle', next);
     } catch (_) {}
     document.body.dataset.iconStyle = next;
     if (state.settings && typeof state.settings === 'object') {
-      state.settings['git-map.ui.iconColorStyle'] = next;
+      state.settings['gitnext.ui.iconColorStyle'] = next;
     }
     const seg = document.getElementById('cfgIconColorStyleSeg');
     if (seg) {
@@ -753,12 +753,12 @@
     }
     document.querySelectorAll('iframe').forEach((frame) => {
       try {
-        frame.contentWindow.postMessage({ __gitmapIconColorStyle: next }, window.location.origin);
+        frame.contentWindow.postMessage({ __gitnextIconColorStyle: next }, window.location.origin);
       } catch (_) {}
     });
-    window.GitMapV28Workbench?.refreshLaunchpadPill?.(false);
+    window.GitNextV28Workbench?.refreshLaunchpadPill?.(false);
     if (persist) {
-      rpc('settings:updateBatch', { updates: { 'git-map.ui.iconColorStyle': next } })
+      rpc('settings:updateBatch', { updates: { 'gitnext.ui.iconColorStyle': next } })
         .then((res) => {
           if (res && res.settings) state.settings = res.settings;
         })
@@ -771,8 +771,8 @@
     state.liquidGlassPref = mode;
     const active = resolveLiquidGlass(mode);
     try {
-      localStorage.setItem('gitmap.liquidGlassPref', mode);
-      localStorage.setItem('gitmap.liquidGlassResolved', active ? '1' : '0');
+      localStorage.setItem('gitnext.liquidGlassPref', mode);
+      localStorage.setItem('gitnext.liquidGlassResolved', active ? '1' : '0');
     } catch (_) {}
     document.body.classList.toggle('liquid-glass', active);
     const seg = document.getElementById('cfgLiquidGlassSeg');
@@ -786,11 +786,11 @@
     }
     document.querySelectorAll('iframe').forEach((frame) => {
       try {
-        frame.contentWindow.postMessage({ __gitmapLiquidGlass: active }, window.location.origin);
+        frame.contentWindow.postMessage({ __gitnextLiquidGlass: active }, window.location.origin);
       } catch (_) {}
     });
     if (persist) {
-      rpc('settings:updateBatch', { updates: { 'gitmap.app.liquidGlass': mode } })
+      rpc('settings:updateBatch', { updates: { 'gitnext.app.liquidGlass': mode } })
         .then((res) => {
           if (res && res.settings) state.settings = res.settings;
         })
@@ -801,18 +801,18 @@
   function openGraphFullSettings(categoryId = '') {
     document.getElementById('appSettingsModal')?.classList.add('hidden');
     if (state.wsLayout === 'tabs') activateTab('graph');
-    const frame = document.getElementById('gitMapFrame');
+    const frame = document.getElementById('gitNextFrame');
     if (frame && frame.contentWindow) {
-      frame.contentWindow.postMessage({ __gitmapOpenSettings: String(categoryId || '') }, window.location.origin);
+      frame.contentWindow.postMessage({ __gitnextOpenSettings: String(categoryId || '') }, window.location.origin);
     }
   }
 
   function openGraphCdvActionsCustomizer(mode = 'cdv') {
     document.getElementById('appSettingsModal')?.classList.add('hidden');
     if (state.wsLayout === 'tabs') activateTab('graph');
-    const frame = document.getElementById('gitMapFrame');
+    const frame = document.getElementById('gitNextFrame');
     if (frame && frame.contentWindow) {
-      frame.contentWindow.postMessage({ __gitmapOpenCdvActions: mode === 'row' ? 'row' : 'cdv' }, window.location.origin);
+      frame.contentWindow.postMessage({ __gitnextOpenCdvActions: mode === 'row' ? 'row' : 'cdv' }, window.location.origin);
     }
   }
 
@@ -825,7 +825,7 @@
   }
 
   function applyLanguageUI() {
-    localStorage.setItem('gitmap.lang', state.lang);
+    localStorage.setItem('gitnext.lang', state.lang);
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
     const sbSearch = document.getElementById('sidebarSearch');
     if (sbSearch) sbSearch.placeholder = state.lang === 'zh' ? '搜索仓库、服务器、#标签' : 'Search repos, servers, #tags';
@@ -841,7 +841,7 @@
 
   /* ==================== WebSocket, Pointer FSMs & RPC Client ==================== */
   const appShellEl = document.getElementById('appShell');
-  const fsmApi = window.GitMapFsm;
+  const fsmApi = window.GitNextFsm;
 
   const wsMachine = fsmApi
     ? fsmApi.createMachine({
@@ -1039,41 +1039,41 @@
         state.settings = msg.settings || {};
         state.homeDir = msg.homeDir || '~';
         state.canTrash = !!msg.canTrash;
-        if (state.settings['gitmap.app.iconStyle'] && VALID_ICON_STYLE_IDS.has(state.settings['gitmap.app.iconStyle'])) {
-          state.iconStyle = state.settings['gitmap.app.iconStyle'];
+        if (state.settings['gitnext.app.iconStyle'] && VALID_ICON_STYLE_IDS.has(state.settings['gitnext.app.iconStyle'])) {
+          state.iconStyle = state.settings['gitnext.app.iconStyle'];
         }
-        if (['auto', 'dark', 'light'].includes(state.settings['gitmap.app.iconTheme'])) {
-          state.iconTheme = state.settings['gitmap.app.iconTheme'];
+        if (['auto', 'dark', 'light'].includes(state.settings['gitnext.app.iconTheme'])) {
+          state.iconTheme = state.settings['gitnext.app.iconTheme'];
         }
-        if (['tabs', 'split-lr', 'split-tb'].includes(state.settings['gitmap.ws.layout'])) {
-          state.wsLayout = state.settings['gitmap.ws.layout'];
+        if (['tabs', 'split-lr', 'split-tb'].includes(state.settings['gitnext.ws.layout'])) {
+          state.wsLayout = state.settings['gitnext.ws.layout'];
         }
-        if (state.settings['gitmap.ws.primaryTab'] === 'graph' || state.settings['gitmap.ws.primaryTab'] === 'files') {
-          state.primaryPaneTabId = state.settings['gitmap.ws.primaryTab'];
+        if (state.settings['gitnext.ws.primaryTab'] === 'graph' || state.settings['gitnext.ws.primaryTab'] === 'files') {
+          state.primaryPaneTabId = state.settings['gitnext.ws.primaryTab'];
         }
-        if (state.settings['gitmap.ws.secondaryTab'] === 'graph' || state.settings['gitmap.ws.secondaryTab'] === 'files') {
-          state.secondaryPaneTabId = state.settings['gitmap.ws.secondaryTab'];
+        if (state.settings['gitnext.ws.secondaryTab'] === 'graph' || state.settings['gitnext.ws.secondaryTab'] === 'files') {
+          state.secondaryPaneTabId = state.settings['gitnext.ws.secondaryTab'];
         }
-        if (typeof state.settings['gitmap.ws.splitRatio'] === 'number' && state.settings['gitmap.ws.splitRatio'] >= 20 && state.settings['gitmap.ws.splitRatio'] <= 80) {
-          state.wsSplitRatio = state.settings['gitmap.ws.splitRatio'];
+        if (typeof state.settings['gitnext.ws.splitRatio'] === 'number' && state.settings['gitnext.ws.splitRatio'] >= 20 && state.settings['gitnext.ws.splitRatio'] <= 80) {
+          state.wsSplitRatio = state.settings['gitnext.ws.splitRatio'];
         }
-        if (Array.isArray(state.settings['gitmap.tabs.coreOrder']) && state.settings['gitmap.tabs.coreOrder'].length === 2) {
-          const order = state.settings['gitmap.tabs.coreOrder'];
+        if (Array.isArray(state.settings['gitnext.tabs.coreOrder']) && state.settings['gitnext.tabs.coreOrder'].length === 2) {
+          const order = state.settings['gitnext.tabs.coreOrder'];
           if (order.includes('graph') && order.includes('files')) {
             const closables = state.tabs.filter((t) => t.closable);
             const map = new Map(state.tabs.filter((t) => !t.closable).map((t) => [t.id, t]));
             state.tabs = [...order.map((id) => map.get(id)).filter(Boolean), ...closables];
           }
         }
-        if (['system', 'dark', 'light'].includes(state.settings['gitmap.app.theme'])) {
-          applyTheme(state.settings['gitmap.app.theme']);
+        if (['system', 'dark', 'light'].includes(state.settings['gitnext.app.theme'])) {
+          applyTheme(state.settings['gitnext.app.theme']);
         } else {
           applyAppIcon();
         }
-        applyIconColorStyle(state.settings['git-map.ui.iconColorStyle'] === 'colorful' ? 'colorful' : 'monochrome', false);
-        applyLiquidGlass(['auto', 'on', 'off'].includes(state.settings['gitmap.app.liquidGlass']) ? state.settings['gitmap.app.liquidGlass'] : state.liquidGlassPref, false);
-        if (state.settings['git-map.language'] === 'Simplified Chinese' || state.settings['git-map.language'] === 'English') {
-          const lang = state.settings['git-map.language'] === 'English' ? 'en' : 'zh';
+        applyIconColorStyle(state.settings['gitnext.ui.iconColorStyle'] === 'colorful' ? 'colorful' : 'monochrome', false);
+        applyLiquidGlass(['auto', 'on', 'off'].includes(state.settings['gitnext.app.liquidGlass']) ? state.settings['gitnext.app.liquidGlass'] : state.liquidGlassPref, false);
+        if (state.settings['gitnext.language'] === 'Simplified Chinese' || state.settings['gitnext.language'] === 'English') {
+          const lang = state.settings['gitnext.language'] === 'English' ? 'en' : 'zh';
           if (lang !== state.lang) {
             state.lang = lang;
             applyLanguageUI();
@@ -1082,7 +1082,7 @@
         renderSidebar();
         renderActiveRepoBadge();
         syncWorkspacePanels();
-        window.GitMapFeatures?.refreshAllStatusesAndContext();
+        window.GitNextFeatures?.refreshAllStatusesAndContext();
         break;
 
       case 'rpc:res': {
@@ -1112,12 +1112,12 @@
         renderSidebar();
         renderActiveRepoBadge();
         if (state.activeTabId === 'files' || state.wsLayout !== 'tabs') syncRepoFilesExplorer(false);
-        window.GitMapFeatures?.refreshAllStatusesAndContext();
+        window.GitNextFeatures?.refreshAllStatusesAndContext();
         break;
 
       case 'graph:reloadIframe': {
-        const frame = document.getElementById('gitMapFrame');
-        if (frame) frame.src = '/webview/git-map?t=' + Date.now();
+        const frame = document.getElementById('gitNextFrame');
+        if (frame) frame.src = '/webview/gitnext?t=' + Date.now();
         break;
       }
 
@@ -1125,7 +1125,7 @@
         if (msg.payload && msg.payload.command === 'loadRepoInfo' && state.activeRepo) {
           renderActiveRepoBadge();
         }
-        const frame = document.getElementById('gitMapFrame');
+        const frame = document.getElementById('gitNextFrame');
         if (frame && frame.contentWindow) {
           frame.contentWindow.postMessage(msg.payload, window.location.origin);
         }
@@ -1149,25 +1149,25 @@
         break;
 
       case 'graph:openCompanionFeature':
-        window.GitMapV28Workbench?.openCompanionFeature(msg.payload);
+        window.GitNextV28Workbench?.openCompanionFeature(msg.payload);
         break;
 
       case 'settings:changed': {
         state.settings = msg.settings || state.settings;
-        if (state.settings['gitmap.app.iconStyle'] && VALID_ICON_STYLE_IDS.has(state.settings['gitmap.app.iconStyle'])) {
-          state.iconStyle = state.settings['gitmap.app.iconStyle'];
+        if (state.settings['gitnext.app.iconStyle'] && VALID_ICON_STYLE_IDS.has(state.settings['gitnext.app.iconStyle'])) {
+          state.iconStyle = state.settings['gitnext.app.iconStyle'];
         }
-        if (['auto', 'dark', 'light'].includes(state.settings['gitmap.app.iconTheme'])) {
-          state.iconTheme = state.settings['gitmap.app.iconTheme'];
+        if (['auto', 'dark', 'light'].includes(state.settings['gitnext.app.iconTheme'])) {
+          state.iconTheme = state.settings['gitnext.app.iconTheme'];
         }
         applyAppIcon();
-        applyIconColorStyle(state.settings['git-map.ui.iconColorStyle'] === 'colorful' ? 'colorful' : 'monochrome', false);
-        if (['auto', 'on', 'off'].includes(state.settings['gitmap.app.liquidGlass'])) {
-          applyLiquidGlass(state.settings['gitmap.app.liquidGlass'], false);
+        applyIconColorStyle(state.settings['gitnext.ui.iconColorStyle'] === 'colorful' ? 'colorful' : 'monochrome', false);
+        if (['auto', 'on', 'off'].includes(state.settings['gitnext.app.liquidGlass'])) {
+          applyLiquidGlass(state.settings['gitnext.app.liquidGlass'], false);
         }
-        window.GitMapV28Workbench?.refreshLaunchpadPill?.(false);
-        if (state.settings['git-map.language'] === 'Simplified Chinese' || state.settings['git-map.language'] === 'English') {
-          const lang = state.settings['git-map.language'] === 'English' ? 'en' : 'zh';
+        window.GitNextV28Workbench?.refreshLaunchpadPill?.(false);
+        if (state.settings['gitnext.language'] === 'Simplified Chinese' || state.settings['gitnext.language'] === 'English') {
+          const lang = state.settings['gitnext.language'] === 'English' ? 'en' : 'zh';
           if (lang !== state.lang) {
             state.lang = lang;
             applyLanguageUI();
@@ -1258,7 +1258,7 @@
     if (ev.origin !== window.location.origin) return;
     const data = ev.data;
     if (!data || typeof data !== 'object') return;
-    if (data.type === 'gitmap-webview-req' && data.payload) {
+    if (data.type === 'gitnext-webview-req' && data.payload) {
       if (data.payload.command === 'loadRepoInfo' && typeof data.payload.repo === 'string') {
         const repoChanged = state.activeRepo !== data.payload.repo;
         state.activeRepo = data.payload.repo;
@@ -1269,9 +1269,9 @@
         }
       }
       sendWs({ type: 'graph:request', payload: data.payload });
-    } else if (data.type === 'gitmap-vfh-req' && data.payload) {
+    } else if (data.type === 'gitnext-vfh-req' && data.payload) {
       sendWs({ type: 'vfh:request', panelId: data.panelId, payload: data.payload });
-    } else if (data.type === 'gitmap-shell-action') {
+    } else if (data.type === 'gitnext-shell-action') {
       if (data.action === 'open-local-modal') openLocalModal();
       else if (data.action === 'open-ssh-modal') openSshModal();
       else if (data.action === 'open-scm') openScmModal();
@@ -1280,11 +1280,11 @@
         if (data.shiftKey) setWorkspaceLayout(state.wsLayout === 'split-tb' ? 'tabs' : 'split-tb');
         else setWorkspaceLayout(state.wsLayout === 'tabs' ? 'split-lr' : 'tabs');
       }
-      else if (data.action === 'open-command-palette') window.GitMapFeatures?.openCommandPalette();
-      else if (data.action === 'open-shortcuts') window.GitMapSystemUI?.openShortcutsModal();
-      else if (data.action === 'open-content-search') window.GitMapRemoteAndGitUI?.openContentSearchModal();
+      else if (data.action === 'open-command-palette') window.GitNextFeatures?.openCommandPalette();
+      else if (data.action === 'open-shortcuts') window.GitNextSystemUI?.openShortcutsModal();
+      else if (data.action === 'open-content-search') window.GitNextRemoteAndGitUI?.openContentSearchModal();
       else if (data.action === 'open-commit-compare') {
-        window.GitMapRemoteAndGitUI?.openCommitCompareModal({
+        window.GitNextRemoteAndGitUI?.openCommitCompareModal({
           leftRef: data.leftRef || null,
           leftHash: data.leftHash || null,
           rightRef: data.rightRef || null,
@@ -1308,12 +1308,12 @@
         input.focus();
         input.select();
       }
-    } else if (data.type === 'gitmap-shell-key' && data.key === 'Escape') {
+    } else if (data.type === 'gitnext-shell-key' && data.key === 'Escape') {
       closeTopmostOverlay();
     }
   });
 
-  /* ==================== Cross-Pane Linkage (Git Map <-> Repo Files) ==================== */
+  /* ==================== Cross-Pane Linkage (GitNext <-> Repo Files) ==================== */
   function relPathInActiveRepo(entryFullPath) {
     if (!state.activeRepo || !entryFullPath) return '';
     const disp = parseRepoDisplay(state.activeRepo);
@@ -1326,16 +1326,16 @@
     return rel;
   }
 
-  function filterGitMapByRepoFile(entryFullPath) {
+  function filterGitNextByRepoFile(entryFullPath) {
     if (!state.activeRepo || !entryFullPath) return;
     const rel = relPathInActiveRepo(entryFullPath);
     if (!rel) return;
     if (state.wsLayout === 'tabs') activateTab('graph');
-    const iframe = document.getElementById('gitMapFrame');
+    const iframe = document.getElementById('gitNextFrame');
     if (iframe && iframe.contentWindow) {
-      iframe.contentWindow.postMessage({ __gitmapFilterByFile: rel }, window.location.origin || '*');
+      iframe.contentWindow.postMessage({ __gitnextFilterByFile: rel }, window.location.origin || '*');
     }
-    showToast(state.lang === 'zh' ? `已在 Git Map 中筛选文件历史：${rel}` : `Filtered Git Map by file: ${rel}`, 'status');
+    showToast(state.lang === 'zh' ? `已在 GitNext 中筛选文件历史：${rel}` : `Filtered GitNext by file: ${rel}`, 'status');
   }
 
   async function locateFileInRepoBrowser(relPath) {
@@ -1676,7 +1676,7 @@
     return (state.sshHosts || []).find((h) => h.id === hostId) || null;
   }
 
-  /** The name a host is shown with: its GitMap alias, else its ~/.ssh/config alias / saved name, else its id. */
+  /** The name a host is shown with: its GitNext alias, else its ~/.ssh/config alias / saved name, else its id. */
   function hostLabel(hostId) {
     const h = findHost(hostId);
     return h ? h.alias || h.name || h.id : hostId;
@@ -1725,17 +1725,17 @@
     } catch (_) {}
   }
 
-  state.collapsedHosts = loadUiSet('gitmap.sidebar.collapsedHosts');
+  state.collapsedHosts = loadUiSet('gitnext.sidebar.collapsedHosts');
   state.remoteTagFilter = (() => {
     try {
-      return localStorage.getItem('gitmap.sidebar.tagFilter') || '';
+      return localStorage.getItem('gitnext.sidebar.tagFilter') || '';
     } catch (_) {
       return '';
     }
   })();
   state.showIdleHosts = (() => {
     try {
-      return localStorage.getItem('gitmap.sidebar.showIdleHosts') === '1';
+      return localStorage.getItem('gitnext.sidebar.showIdleHosts') === '1';
     } catch (_) {
       return false;
     }
@@ -1770,7 +1770,7 @@
   }
 
   state.sidebarQuery = '';
-  state.collapsedSections = loadUiSet('gitmap.sidebar.collapsedSections');
+  state.collapsedSections = loadUiSet('gitnext.sidebar.collapsedSections');
 
   function shortenHome(p) {
     const home = String(state.homeDir || '').replace(/[\\/]+$/, '');
@@ -1865,7 +1865,7 @@
           const tag = chip.getAttribute('data-tag') || '';
           state.remoteTagFilter = state.remoteTagFilter.toLowerCase() === tag.toLowerCase() ? '' : tag;
           try {
-            localStorage.setItem('gitmap.sidebar.tagFilter', state.remoteTagFilter);
+            localStorage.setItem('gitnext.sidebar.tagFilter', state.remoteTagFilter);
           } catch (_) {}
           renderSidebar();
         });
@@ -1927,7 +1927,7 @@
       toggle.addEventListener('click', () => {
         state.showIdleHosts = !state.showIdleHosts;
         try {
-          localStorage.setItem('gitmap.sidebar.showIdleHosts', state.showIdleHosts ? '1' : '0');
+          localStorage.setItem('gitnext.sidebar.showIdleHosts', state.showIdleHosts ? '1' : '0');
         } catch (_) {}
         renderSidebar();
       });
@@ -1976,7 +1976,7 @@
         const clickedTag = e.target.closest('.tag-chip').getAttribute('data-tag') || '';
         state.remoteTagFilter = state.remoteTagFilter.toLowerCase() === clickedTag.toLowerCase() ? '' : clickedTag;
         try {
-          localStorage.setItem('gitmap.sidebar.tagFilter', state.remoteTagFilter);
+          localStorage.setItem('gitnext.sidebar.tagFilter', state.remoteTagFilter);
         } catch (_) {}
         renderSidebar();
         return;
@@ -1987,7 +1987,7 @@
       }
       if (state.collapsedHosts.has(h.id)) state.collapsedHosts.delete(h.id);
       else state.collapsedHosts.add(h.id);
-      saveUiSet('gitmap.sidebar.collapsedHosts', state.collapsedHosts);
+      saveUiSet('gitnext.sidebar.collapsedHosts', state.collapsedHosts);
       renderSidebar();
     });
     return header;
@@ -2005,7 +2005,7 @@
     activeClientDialogDismiss = onSupersede || null;
   }
 
-  /** Edit the GitMap alias & tags of a host (both ~/.ssh/config and saved hosts). */
+  /** Edit the GitNext alias & tags of a host (both ~/.ssh/config and saved hosts). */
   function openHostMetaDialog(hostId) {
     const h = findHost(hostId);
     if (!h) return;
@@ -2024,7 +2024,7 @@
       <div id="hostMetaPreview" class="tag-preview"></div>
       ${suggestions.length ? `<div class="tag-suggest"><span>${escapeHtml(zh ? '已有标签：' : 'Existing tags:')}</span>${tagChipsHtml(suggestions, 'small clickable')}</div>` : ''}
       <p class="settings-hint">${escapeHtml(h.source === 'ssh-config'
-        ? (zh ? `连接信息 ${hostAddress(h)} 来自 ~/.ssh/config（别名 “${h.id}”）。别名和标签只保存在 GitMap 中，不会修改 ~/.ssh/config，已添加的仓库不受影响。` : `The connection (${hostAddress(h)}) comes from ~/.ssh/config (Host "${h.id}"). The alias & tags are only stored in GitMap: ~/.ssh/config isn't changed, and repositories on this host keep working.`)
+        ? (zh ? `连接信息 ${hostAddress(h)} 来自 ~/.ssh/config（别名 “${h.id}”）。别名和标签只保存在 GitNext 中，不会修改 ~/.ssh/config，已添加的仓库不受影响。` : `The connection (${hostAddress(h)}) comes from ~/.ssh/config (Host "${h.id}"). The alias & tags are only stored in GitNext: ~/.ssh/config isn't changed, and repositories on this host keep working.`)
         : (zh ? `连接：${hostAddress(h)}。别名只改变显示名称，已添加的仓库不受影响。` : `Connection: ${hostAddress(h)}. The alias only changes the name shown; repositories on this host keep working.`))}</p>
     `;
     footerEl.innerHTML = `${h.source === 'saved' ? `<button type="button" class="mini-btn act-edit-conn">${escapeHtml(zh ? '修改连接设置…' : 'Edit Connection…')}</button><span style="flex:1"></span>` : ''}
@@ -2177,7 +2177,7 @@
         activateTab('graph');
       }
       rpc('repos:select', { repo: repoKey })
-        .then(() => window.GitMapFeatures?.refreshRepoContext())
+        .then(() => window.GitNextFeatures?.refreshRepoContext())
         .catch((err) => showToast(err.message, 'error'));
     });
     el.addEventListener('keydown', (e) => {
@@ -2192,7 +2192,7 @@
       state.activeRepo = repoKey;
       renderSidebar();
       renderActiveRepoBadge();
-      rpc('repos:select', { repo: repoKey }).then(() => window.GitMapFeatures?.refreshRepoContext()).catch(() => {});
+      rpc('repos:select', { repo: repoKey }).then(() => window.GitNextFeatures?.refreshRepoContext()).catch(() => {});
       openRepoFilesTab(true);
     });
     el.querySelector('.act-term').addEventListener('click', (e) => {
@@ -2266,21 +2266,21 @@
       const isCoreSecondary = state.secondaryPaneTabId === 'graph' || state.secondaryPaneTabId === 'files';
       const corePairPatch = {};
       if (isCorePrimary && isCoreSecondary && state.primaryPaneTabId !== state.secondaryPaneTabId) {
-        corePairPatch['gitmap.ws.primaryTab'] = state.primaryPaneTabId;
-        corePairPatch['gitmap.ws.secondaryTab'] = state.secondaryPaneTabId;
+        corePairPatch['gitnext.ws.primaryTab'] = state.primaryPaneTabId;
+        corePairPatch['gitnext.ws.secondaryTab'] = state.secondaryPaneTabId;
       } else if (isCorePrimary) {
-        corePairPatch['gitmap.ws.primaryTab'] = state.primaryPaneTabId;
-        corePairPatch['gitmap.ws.secondaryTab'] = state.primaryPaneTabId === 'files' ? 'graph' : 'files';
+        corePairPatch['gitnext.ws.primaryTab'] = state.primaryPaneTabId;
+        corePairPatch['gitnext.ws.secondaryTab'] = state.primaryPaneTabId === 'files' ? 'graph' : 'files';
       } else if (isCoreSecondary) {
-        corePairPatch['gitmap.ws.secondaryTab'] = state.secondaryPaneTabId;
-        corePairPatch['gitmap.ws.primaryTab'] = state.secondaryPaneTabId === 'files' ? 'graph' : 'files';
+        corePairPatch['gitnext.ws.secondaryTab'] = state.secondaryPaneTabId;
+        corePairPatch['gitnext.ws.primaryTab'] = state.secondaryPaneTabId === 'files' ? 'graph' : 'files';
       }
       rpc('settings:updateBatch', {
         updates: {
-          'gitmap.ws.layout': state.wsLayout,
+          'gitnext.ws.layout': state.wsLayout,
           ...corePairPatch,
-          'gitmap.ws.splitRatio': state.wsSplitRatio,
-          ...(coreOrder.length === 2 ? { 'gitmap.tabs.coreOrder': coreOrder } : {})
+          'gitnext.ws.splitRatio': state.wsSplitRatio,
+          ...(coreOrder.length === 2 ? { 'gitnext.tabs.coreOrder': coreOrder } : {})
         }
       }).catch(() => {});
     }, 220);
@@ -2288,13 +2288,13 @@
 
   function persistWorkspaceLayout() {
     try {
-      localStorage.setItem('gitmap.ws.layout', state.wsLayout);
-      localStorage.setItem('gitmap.ws.splitRatio', String(state.wsSplitRatio));
+      localStorage.setItem('gitnext.ws.layout', state.wsLayout);
+      localStorage.setItem('gitnext.ws.splitRatio', String(state.wsSplitRatio));
       if (state.primaryPaneTabId === 'graph' || state.primaryPaneTabId === 'files') {
-        localStorage.setItem('gitmap.ws.primaryTab', state.primaryPaneTabId);
+        localStorage.setItem('gitnext.ws.primaryTab', state.primaryPaneTabId);
       }
       if (state.secondaryPaneTabId === 'graph' || state.secondaryPaneTabId === 'files') {
-        localStorage.setItem('gitmap.ws.secondaryTab', state.secondaryPaneTabId);
+        localStorage.setItem('gitnext.ws.secondaryTab', state.secondaryPaneTabId);
       }
     } catch (_) {}
     scheduleServerWorkspacePersist();
@@ -2304,7 +2304,7 @@
     try {
       const coreOrder = state.tabs.filter((t) => t.id === 'graph' || t.id === 'files').map((t) => t.id);
       if (coreOrder.length === 2) {
-        localStorage.setItem('gitmap.tabs.coreOrder', JSON.stringify(coreOrder));
+        localStorage.setItem('gitnext.tabs.coreOrder', JSON.stringify(coreOrder));
       }
     } catch (_) {}
     scheduleServerWorkspacePersist();
@@ -2621,18 +2621,18 @@
     return !!tabId && tabId !== 'graph' && tabId !== 'files';
   }
 
-  /** Coming back to the Git Map (e.g. after a diff or file preview tab): scroll & highlight the opened file row. */
-  function revealLastViewedInGitMap(filePath) {
-    const iframe = document.getElementById('gitMapFrame');
+  /** Coming back to the GitNext (e.g. after a diff or file preview tab): scroll & highlight the opened file row. */
+  function revealLastViewedInGitNext(filePath) {
+    const iframe = document.getElementById('gitNextFrame');
     if (iframe && iframe.contentWindow) {
-      iframe.contentWindow.postMessage({ __gitmapRevealLastViewed: true, filePath: filePath || '' }, window.location.origin || '*');
+      iframe.contentWindow.postMessage({ __gitnextRevealLastViewed: true, filePath: filePath || '' }, window.location.origin || '*');
     }
   }
 
   function revealFileInOriginTab(targetTabId, filePath) {
     if (!targetTabId) return;
     if (targetTabId === 'graph') {
-      requestAnimationFrame(() => revealLastViewedInGitMap(filePath));
+      requestAnimationFrame(() => revealLastViewedInGitNext(filePath));
       return;
     }
     if (targetTabId === 'files' && typeof repoFilesBrowser !== 'undefined' && repoFilesBrowser && typeof repoFilesBrowser.revealFileRow === 'function') {
@@ -2684,7 +2684,7 @@
     }
     persistWorkspaceLayout();
     syncWorkspacePanels();
-    if (tabId === 'graph' && isDiffOrViewerTabId(prevTabId)) requestAnimationFrame(revealLastViewedInGitMap);
+    if (tabId === 'graph' && isDiffOrViewerTabId(prevTabId)) requestAnimationFrame(revealLastViewedInGitNext);
   }
 
   function placeTabInSplitPane(tabId, side) {
@@ -2908,10 +2908,10 @@
    * Get a highlighter for a file path (NULL when highlighting is turned off, the language is unknown, or highlight.js didn't load).
    */
   function getSyntaxHighlighter(filePath) {
-    if (state.settings['gitmap.diff.syntaxHighlight'] === false || !window.GitMapSyntax) return null;
-    const language = window.GitMapSyntax.languageForPath(filePath);
+    if (state.settings['gitnext.diff.syntaxHighlight'] === false || !window.GitNextSyntax) return null;
+    const language = window.GitNextSyntax.languageForPath(filePath);
     if (language === null) return null;
-    return { language, highlight: (text) => window.GitMapSyntax.highlightToLines(text, language) };
+    return { language, highlight: (text) => window.GitNextSyntax.highlightToLines(text, language) };
   }
 
   /* ==================== Built-in Diff Viewer ==================== */
@@ -2981,7 +2981,7 @@
     }
   }
 
-  const DIFF_COMMENTS_STORAGE_KEY = 'gitmap.diffComments.v1';
+  const DIFF_COMMENTS_STORAGE_KEY = 'gitnext.diffComments.v1';
   const DIFF_COMMENTS_MAX_KEYS = 60;
   function getDiffCommentKey(diffData) {
     return `${diffData.repo || ''}::${diffData.fromHash || ''}::${diffData.toHash || ''}::${diffData.newFilePath || diffData.oldFilePath || ''}`;
@@ -3017,7 +3017,7 @@
   function renderSingleDiffIntoContainer(container, diffData, initialFold, highlightRange) {
     let viewMode = 'split';
     let foldUnchanged = initialFold !== false;
-    let wrapLines = localStorage.getItem('gitmap.viewer.wrapLines') !== '0';
+    let wrapLines = localStorage.getItem('gitnext.viewer.wrapLines') !== '0';
     const expandedBlocks = new Set();
     const commentKey = getDiffCommentKey(diffData);
     let comments = loadDiffComments(commentKey);
@@ -3181,7 +3181,7 @@
       if (text == null) return '';
       const lines = isOld ? oldSyntaxLines : newSyntaxLines;
       const runs = lines && lineNumber != null ? lines[lineNumber - 1] || null : null;
-      return window.GitMapSyntax ? window.GitMapSyntax.renderLine(runs, text, segs, cls) : escapeHtml(text);
+      return window.GitNextSyntax ? window.GitNextSyntax.renderLine(runs, text, segs, cls) : escapeHtml(text);
     }
 
     function computeDisplayChunks(rows) {
@@ -3555,7 +3555,7 @@
     container.querySelector('.wrap-toggle').addEventListener('change', (e) => {
       wrapLines = e.target.checked;
       try {
-        localStorage.setItem('gitmap.viewer.wrapLines', wrapLines ? '1' : '0');
+        localStorage.setItem('gitnext.viewer.wrapLines', wrapLines ? '1' : '0');
       } catch (_) {}
       const tbl = scrollArea.querySelector('.diff-table');
       if (tbl) tbl.classList.toggle('nowrap', !wrapLines);
@@ -3829,7 +3829,7 @@
               onAction: () => openFileTab({ repo, filePath: res.outputPath, title: res.outputPath.split('/').pop() })
             }
           );
-          window.GitMapFeatures?.refreshAllStatusesAndContext?.();
+          window.GitNextFeatures?.refreshAllStatusesAndContext?.();
         } catch (err) {
           showToast(err.message, 'error');
         }
@@ -3843,7 +3843,7 @@
               actionLabel: zh ? '打开暂存区' : 'Open SCM',
               onAction: () => openScmModal()
             });
-            window.GitMapFeatures?.refreshAllStatusesAndContext?.();
+            window.GitNextFeatures?.refreshAllStatusesAndContext?.();
           } catch (err) {
             showToast(err.message, 'error');
           }
@@ -4031,7 +4031,7 @@
               actionLabel: zh ? '打开暂存区' : 'Open SCM',
               onAction: () => openScmModal()
             });
-            window.GitMapFeatures?.refreshAllStatusesAndContext?.();
+            window.GitNextFeatures?.refreshAllStatusesAndContext?.();
           } catch (err) {
             showToast(err.message, 'error');
           }
@@ -4267,7 +4267,7 @@
       sendWs({ type: 'graph:message', payload: { command: 'scrollToCommit', hash: commitMeta.hash } });
     });
     panel.querySelector('.act-ctree-deleted').addEventListener('click', () => {
-      window.GitMapRemoteAndGitUI?.openDeletedFilesModal?.();
+      window.GitNextRemoteAndGitUI?.openDeletedFilesModal?.();
     });
 
     await loadRootAndInit(initialPath);
@@ -4300,7 +4300,7 @@
     renderPreviewBarOnly(`<div class="browser-empty-state"><span class="fb-spinner"></span>Loading file…</div>`);
 
     try {
-      const previewApi = window.GitMapEditorPreview;
+      const previewApi = window.GitNextEditorPreview;
       const initialPreviewKind = previewApi ? previewApi.getPreviewKind(payload.filePath) : null;
       const skipReadForBinaryPreview =
         typeof payload.inlineContent !== 'string' &&
@@ -4352,16 +4352,16 @@
 
       let showBlame = false;
       let blameData = fileRes.blame || null;
-      let blameIgnoreWs = localStorage.getItem('gitmap.blame.ignoreWs') === '1';
-      let blameDetectMoves = localStorage.getItem('gitmap.blame.detectMoves') === '1';
+      let blameIgnoreWs = localStorage.getItem('gitnext.blame.ignoreWs') === '1';
+      let blameDetectMoves = localStorage.getItem('gitnext.blame.detectMoves') === '1';
       let blameStack = [];
       let activeBlameView = null;
       let annotData = null;
-      let annotMode = localStorage.getItem('gitmap.editor.mode') || state.settings['git-map.mode.active'] || 'default';
-      let showHeatmap = annotMode === 'review' || localStorage.getItem('gitmap.viewer.heatmap') === '1';
+      let annotMode = localStorage.getItem('gitnext.editor.mode') || state.settings['gitnext.mode.active'] || 'default';
+      let showHeatmap = annotMode === 'review' || localStorage.getItem('gitnext.viewer.heatmap') === '1';
       let selStart = payload.lines ? payload.lines.start : null;
       let selEnd = payload.lines ? payload.lines.end : null;
-      let wrapLines = localStorage.getItem('gitmap.viewer.wrapLines') !== '0';
+      let wrapLines = localStorage.getItem('gitnext.viewer.wrapLines') !== '0';
       let richPreviewActive = isBinaryPreviewable || !!(previewApi && previewApi.shouldDefaultRichPreview && previewApi.shouldDefaultRichPreview(richPreviewKind));
       const canEdit = !fileRes.isBinary && !isBinaryPreviewable && !fileRes.commit && !fileRes.truncated && !fileRes.notUtf8 && typeof payload.inlineContent !== 'string' && !!(fileRes.repo || fileRes.sourceUri || payload.filePath);
       let draftContent = typeof payload.initialDraft === 'string' ? payload.initialDraft : fileRes.content;
@@ -4526,7 +4526,7 @@
           ${hasRepo && !isEditing && !isBinaryPreviewable && !richPreviewActive && annotMode !== 'zen' && annotData && (annotData.recentChangeSummary || (annotData.changedRanges && annotData.changedRanges.length > 0)) ? `
             <div class="gm-file-codelens-bar">
               <div class="gm-codelens-left">
-                <button type="button" class="gm-codelens-link act-codelens-hist" title="${escapeHtml(zh ? '在 Git Map 中查看该文件完整提交历史' : 'Open file commit history in Git Map')}">
+                <button type="button" class="gm-codelens-link act-codelens-hist" title="${escapeHtml(zh ? '在 GitNext 中查看该文件完整提交历史' : 'Open file commit history in GitNext')}">
                   <span>👥 ${annotData.authorCount || 1} ${escapeHtml(zh ? '位贡献者' : 'authors')}</span>
                   ${annotData.recentChangeSummary ? `<span>· ${escapeHtml(annotData.recentChangeSummary)}</span>` : ''}
                 </button>
@@ -4564,15 +4564,15 @@
         }
         panel.querySelector('.gm-annot-mode-select')?.addEventListener('change', (ev) => {
           annotMode = ev.target.value;
-          try { localStorage.setItem('gitmap.editor.mode', annotMode); } catch (_) {}
+          try { localStorage.setItem('gitnext.editor.mode', annotMode); } catch (_) {}
           if (annotMode === 'review') showHeatmap = true;
-          rpc('settings:update', { key: 'git-map.mode.active', value: annotMode }).catch(() => {});
+          rpc('settings:update', { key: 'gitnext.mode.active', value: annotMode }).catch(() => {});
           mountViewer();
         });
         panel.querySelector('.act-heatmap')?.addEventListener('click', () => {
           showHeatmap = !showHeatmap;
           if (showHeatmap && annotMode === 'zen') annotMode = 'default';
-          try { localStorage.setItem('gitmap.viewer.heatmap', showHeatmap ? '1' : '0'); } catch (_) {}
+          try { localStorage.setItem('gitnext.viewer.heatmap', showHeatmap ? '1' : '0'); } catch (_) {}
           mountViewer();
         });
         panel.querySelector('.act-codelens-hist')?.addEventListener('click', async () => {
@@ -4618,7 +4618,7 @@
               blameData = null;
               sendEditorEvent('SAVED');
               showToast(zh ? '文件已保存' : 'File saved', 'info');
-              window.GitMapFeatures?.refreshAllStatusesAndContext();
+              window.GitNextFeatures?.refreshAllStatusesAndContext();
               mountViewer();
             } catch (err) {
               sendEditorEvent('SAVE_FAILED');
@@ -4639,8 +4639,8 @@
               doSave();
             }
           });
-          if (window.GitMapEditorPreview && window.GitMapEditorPreview.upgradeCodeEditor) {
-            window.GitMapEditorPreview.upgradeCodeEditor(editorEl, fileRes.filePath, {
+          if (window.GitNextEditorPreview && window.GitNextEditorPreview.upgradeCodeEditor) {
+            window.GitNextEditorPreview.upgradeCodeEditor(editorEl, fileRes.filePath, {
               initialLine: payload.initialLine || selStart || null
             });
           }
@@ -4684,8 +4684,8 @@
         }
         // Cancel any stale async preview callbacks targeting scrollArea
         scrollArea.__gmPreviewSeq = (scrollArea.__gmPreviewSeq || 0) + 1;
-        if (richPreviewActive && window.GitMapEditorPreview) {
-          const rendered = window.GitMapEditorPreview.renderRichPreview(scrollArea, fileRes.filePath || payload.filePath, fileRes.content, {
+        if (richPreviewActive && window.GitNextEditorPreview) {
+          const rendered = window.GitNextEditorPreview.renderRichPreview(scrollArea, fileRes.filePath || payload.filePath, fileRes.content, {
             repo: fileRes.repo || payload.repo || '',
             hostId: payload.hostId || '',
             filePath: fileRes.filePath || payload.filePath || '',
@@ -4781,8 +4781,8 @@
             chgKind ? `gm-ln-${chgKind}` : '',
             heatBucket && heatBucket.level > 0 ? `gm-heat-${heatBucket.level}` : ''
           ].filter(Boolean).join(' ');
-          const codeCell = syntaxLines && window.GitMapSyntax
-            ? window.GitMapSyntax.renderLine(syntaxLines[idx] || null, lineText, null, '')
+          const codeCell = syntaxLines && window.GitNextSyntax
+            ? window.GitNextSyntax.renderLine(syntaxLines[idx] || null, lineText, null, '')
             : escapeHtml(lineText);
           return {
             html: `<tr class="file-line-row${isSelected ? ' selected-line' : ''}" data-line="${lineNo}">${blameHtml}<td class="${lnClasses}" data-line="${lineNo}">${lineNo}</td><td class="diff-code">${codeCell}</td></tr>`,
@@ -4848,10 +4848,10 @@
           });
         }
 
-        // Tell the Inspect panel (vscode-git-map 2.9 "Inspect view") which line is selected, so it can follow it
+        // Tell the Inspect panel (vscode-gitnext 2.9 "Inspect view") which line is selected, so it can follow it
         const notifyLineSelected = (line) => {
           if (!fileRes.repo) return;
-          window.dispatchEvent(new CustomEvent('gitmap:file-line-selected', {
+          window.dispatchEvent(new CustomEvent('gitnext:file-line-selected', {
             detail: { repo: fileRes.repo, filePath: effectiveFilePath, line, commit: fileRes.commit || null }
           }));
         };
@@ -4942,7 +4942,7 @@
         panel.querySelector('.wrap-toggle').addEventListener('change', (e) => {
           wrapLines = e.target.checked;
           try {
-            localStorage.setItem('gitmap.viewer.wrapLines', wrapLines ? '1' : '0');
+            localStorage.setItem('gitnext.viewer.wrapLines', wrapLines ? '1' : '0');
           } catch (_) {}
           if (!isVirtual) table.classList.toggle('nowrap', !wrapLines);
         });
@@ -5011,12 +5011,12 @@
           };
           panel.querySelector('.blame-ws-toggle')?.addEventListener('change', (e) => {
             blameIgnoreWs = e.target.checked;
-            try { localStorage.setItem('gitmap.blame.ignoreWs', blameIgnoreWs ? '1' : '0'); } catch (_) {}
+            try { localStorage.setItem('gitnext.blame.ignoreWs', blameIgnoreWs ? '1' : '0'); } catch (_) {}
             void reloadBlameFlags();
           });
           panel.querySelector('.blame-mc-toggle')?.addEventListener('change', (e) => {
             blameDetectMoves = e.target.checked;
-            try { localStorage.setItem('gitmap.blame.detectMoves', blameDetectMoves ? '1' : '0'); } catch (_) {}
+            try { localStorage.setItem('gitnext.blame.detectMoves', blameDetectMoves ? '1' : '0'); } catch (_) {}
             void reloadBlameFlags();
           });
           panel.querySelector('.act-line-hist')?.addEventListener('click', async () => {
@@ -5066,7 +5066,7 @@
   /* ==================== Visual File History / Time Machine Tab ==================== */
   function openVfhTab(payload) {
     const tabId = 'vfh-' + payload.panelId;
-    const isTimeMachine = payload.viewType === 'git-map.fileTimeMachine';
+    const isTimeMachine = payload.viewType === 'gitnext.fileTimeMachine';
     const panel = createOrReplacePanelTab(tabId, payload.title, isTimeMachine ? ICONS.clock : ICONS.chart);
     panel.innerHTML = `<iframe src="/webview/vfh/${encodeURIComponent(payload.panelId)}?t=${Date.now()}" title="${escapeHtml(payload.title)}"></iframe>`;
   }
@@ -5183,7 +5183,7 @@
       if (typeof term.registerLinkProvider === 'function') {
         term.registerLinkProvider({
           provideLinks(bufferLineNumber, callback) {
-            if (state.settings['git-map.terminalLinks.enabled'] === false) {
+            if (state.settings['gitnext.terminalLinks.enabled'] === false) {
               callback(undefined);
               return;
             }
@@ -5311,7 +5311,7 @@
     const resizer = document.getElementById('terminalResizer');
     const drawer = document.getElementById('terminalDrawer');
     try {
-      const savedH = Number(localStorage.getItem('gitmap.terminal.height'));
+      const savedH = Number(localStorage.getItem('gitnext.terminal.height'));
       if (savedH >= 130 && savedH <= window.innerHeight * 0.75) {
         drawer.style.height = savedH + 'px';
       }
@@ -5338,7 +5338,7 @@
       pointerMachine?.send('END');
       document.body.classList.remove('resizing-y');
       try {
-        localStorage.setItem('gitmap.terminal.height', String(parseInt(drawer.style.height, 10)));
+        localStorage.setItem('gitnext.terminal.height', String(parseInt(drawer.style.height, 10)));
       } catch (_) {}
     });
   })();
@@ -5423,7 +5423,7 @@
       if (delBtn) {
         delBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
-          const ok = await confirmDialog(zh ? '删除 SSH 主机' : 'Delete SSH Host', zh ? `从 GitMap 删除主机“${h.alias || h.name}”（${hostAddress(h)}）及其保存的密码？其上的仓库会保留在列表中。` : `Delete the host "${h.alias || h.name}" (${hostAddress(h)}) and its saved password from GitMap? Repositories on it stay in the list.`, zh ? '删除' : 'Delete', true);
+          const ok = await confirmDialog(zh ? '删除 SSH 主机' : 'Delete SSH Host', zh ? `从 GitNext 删除主机“${h.alias || h.name}”（${hostAddress(h)}）及其保存的密码？其上的仓库会保留在列表中。` : `Delete the host "${h.alias || h.name}" (${hostAddress(h)}) and its saved password from GitNext? Repositories on it stay in the list.`, zh ? '删除' : 'Delete', true);
           if (!ok) return;
           const res = await rpc('ssh:removeHost', { id: h.id });
           state.sshHosts = res.hosts || [];
@@ -5450,7 +5450,7 @@
     let startPath = targetPath || null;
     if (!startPath && changedHost) {
       try {
-        startPath = localStorage.getItem('gitmap.ssh.lastPath.' + hostId) || null;
+        startPath = localStorage.getItem('gitnext.ssh.lastPath.' + hostId) || null;
       } catch (_) {}
     }
     await sshBrowser.navigate(startPath, { push: true });
@@ -5618,7 +5618,7 @@
       if (byExt.svg) return { svg: byExt.svg, cls: 'is-glyph', color: byExt.color };
       return { svg: `<span class="gm-ft-text">${byExt.label}</span>`, cls: 'is-badge', color: byExt.color };
     }
-    if (window.GitMapSyntax && window.GitMapSyntax.languageForPath(entry.name)) return { svg: FI_CODE_TAGS, cls: 'is-code', color: '#519aba' };
+    if (window.GitNextSyntax && window.GitNextSyntax.languageForPath(entry.name)) return { svg: FI_CODE_TAGS, cls: 'is-code', color: '#519aba' };
     return { svg: FI_TEXT, cls: 'is-file', color: '#94a3b8' };
   }
 
@@ -5641,15 +5641,15 @@
       historyIdx: -1,
       sort: (() => {
         try {
-          return JSON.parse(localStorage.getItem('gitmap.fb.sort.' + opts.kind)) || { key: 'name', dir: 1 };
+          return JSON.parse(localStorage.getItem('gitnext.fb.sort.' + opts.kind)) || { key: 'name', dir: 1 };
         } catch (_) {
           return { key: 'name', dir: 1 };
         }
       })(),
-      showHidden: localStorage.getItem('gitmap.fb.hidden.' + opts.kind) === '1',
+      showHidden: localStorage.getItem('gitnext.fb.hidden.' + opts.kind) === '1',
       // null = automatic (folders on top only when sorting by name); true / false = the user's choice
       foldersFirst: (() => {
-        const v = localStorage.getItem('gitmap.fb.foldersFirst.' + opts.kind);
+        const v = localStorage.getItem('gitnext.fb.foldersFirst.' + opts.kind);
         return v === '1' ? true : v === '0' ? false : null;
       })(),
       filter: '',
@@ -6092,7 +6092,7 @@
           ctxActions.push({
             icon: ICONS.history || ICONS.search,
             label: zh ? '查找此目录已删除文件…' : 'Find Deleted Files in Folder…',
-            run: () => window.GitMapRemoteAndGitUI?.openDeletedFilesModal?.(relDir)
+            run: () => window.GitNextRemoteAndGitUI?.openDeletedFilesModal?.(relDir)
           });
         }
       } else {
@@ -6105,8 +6105,8 @@
           const relFile = relPathInActiveRepo(entry.path);
           ctxActions.push({
             icon: ICONS.history || ICONS.branch,
-            label: zh ? '在 Git Map 中查看此文件历史' : 'Filter File History in Git Map',
-            run: () => filterGitMapByRepoFile(entry.path)
+            label: zh ? '在 GitNext 中查看此文件历史' : 'Filter File History in GitNext',
+            run: () => filterGitNextByRepoFile(entry.path)
           });
           if (relFile) {
             ctxActions.push({
@@ -6211,7 +6211,7 @@
       const barHeight = floatingBar.offsetHeight || 26;
       const minLeft = FLOAT_EDGE_MARGIN;
       const maxLeft = Math.max(minLeft, tableRect.width - barWidth - FLOAT_EDGE_MARGIN);
-      const actionsPos = (state.settings && state.settings['git-map.commitRow.actionsPosition']) || 'Pointer';
+      const actionsPos = (state.settings && state.settings['gitnext.commitRow.actionsPosition']) || 'Pointer';
       let left;
       if (actionsPos === 'Pointer') {
         const relMouseX = clientX - tableRect.left;
@@ -6246,7 +6246,7 @@
         return;
       }
       if (rowEl === floatRowEl && idx === floatIdx && !floatingBar.classList.contains('hidden')) {
-        const actionsPos = (state.settings && state.settings['git-map.commitRow.actionsPosition']) || 'Pointer';
+        const actionsPos = (state.settings && state.settings['gitnext.commitRow.actionsPosition']) || 'Pointer';
         if (actionsPos !== 'Pointer') return;
         const tableRect = $('.fb-table').getBoundingClientRect();
         const barLeft = tableRect.left + floatLeftPx;
@@ -6792,7 +6792,7 @@
     $('.act-refresh').addEventListener('click', () => fb.refresh());
     $('.act-hidden').addEventListener('click', () => {
       fb.showHidden = !fb.showHidden;
-      localStorage.setItem('gitmap.fb.hidden.' + opts.kind, fb.showHidden ? '1' : '0');
+      localStorage.setItem('gitnext.fb.hidden.' + opts.kind, fb.showHidden ? '1' : '0');
       updateHiddenButton();
       fb.refresh();
     });
@@ -6802,7 +6802,7 @@
     if (repoDelBtn) {
       repoDelBtn.addEventListener('click', () => {
         const relDir = fb.currentPath ? relPathInActiveRepo(fb.currentPath) : '';
-        window.GitMapRemoteAndGitUI?.openDeletedFilesModal?.(relDir);
+        window.GitNextRemoteAndGitUI?.openDeletedFilesModal?.(relDir);
       });
     }
     const repoTreeBtn = $('.act-repo-commit-tree');
@@ -6818,7 +6818,7 @@
       inlinePrevBtn.addEventListener('click', () => {
         state.repoInlinePreview = !state.repoInlinePreview;
         try {
-          localStorage.setItem('gitmap.repo.inlinePreview', state.repoInlinePreview ? '1' : '0');
+          localStorage.setItem('gitnext.repo.inlinePreview', state.repoInlinePreview ? '1' : '0');
         } catch (_) {}
         inlinePrevBtn.classList.toggle('primary', state.repoInlinePreview);
         if (!state.repoInlinePreview) {
@@ -6848,7 +6848,7 @@
       el.addEventListener('click', () => {
         const key = el.getAttribute('data-key');
         fb.sort = fb.sort.key === key ? { key, dir: -fb.sort.dir } : { key, dir: key === 'name' ? 1 : -1 };
-        localStorage.setItem('gitmap.fb.sort.' + opts.kind, JSON.stringify(fb.sort));
+        localStorage.setItem('gitnext.fb.sort.' + opts.kind, JSON.stringify(fb.sort));
         updateSortHeader();
         updateFoldersFirstButton();
         renderRows();
@@ -6860,8 +6860,8 @@
       // Toggling back to the natural default restores automatic mode (null) instead of permanently locking out smart sorting
       fb.foldersFirst = nextVal === autoVal ? null : nextVal;
       try {
-        if (fb.foldersFirst === null) localStorage.removeItem('gitmap.fb.foldersFirst.' + opts.kind);
-        else localStorage.setItem('gitmap.fb.foldersFirst.' + opts.kind, fb.foldersFirst ? '1' : '0');
+        if (fb.foldersFirst === null) localStorage.removeItem('gitnext.fb.foldersFirst.' + opts.kind);
+        else localStorage.setItem('gitnext.fb.foldersFirst.' + opts.kind, fb.foldersFirst ? '1' : '0');
       } catch (_) {}
       updateFoldersFirstButton();
       renderRows();
@@ -7226,10 +7226,10 @@
       if (isMac && lan && desktopApi && desktopApi.isElectron) {
         d.localNetwork = true;
         d.detail = zh
-          ? `${addr} 位于局域网。macOS 需要授予 GitMap “本地网络”权限才能连接局域网地址；未授权时系统会直接返回“主机不可达”，即使在终端里 ssh 能连通。`
-          : `${addr} is on your local network. macOS only lets GitMap reach local-network addresses after you allow it under Local Network; until then it reports "host unreachable", even if ssh works in Terminal.`;
-        d.tips.push(zh ? '打开 系统设置 → 隐私与安全性 → 本地网络，打开 GitMap 的开关，然后重试。' : 'Open System Settings → Privacy & Security → Local Network, turn GitMap on, then retry.');
-        d.tips.push(zh ? '如果列表里没有 GitMap：重新安装最新构建的 GitMap 后再连接一次，系统会弹出授权提示。' : 'If GitMap isn\'t listed: install the latest GitMap build and connect again; macOS then asks for permission.');
+          ? `${addr} 位于局域网。macOS 需要授予 GitNext “本地网络”权限才能连接局域网地址；未授权时系统会直接返回“主机不可达”，即使在终端里 ssh 能连通。`
+          : `${addr} is on your local network. macOS only lets GitNext reach local-network addresses after you allow it under Local Network; until then it reports "host unreachable", even if ssh works in Terminal.`;
+        d.tips.push(zh ? '打开 系统设置 → 隐私与安全性 → 本地网络，打开 GitNext 的开关，然后重试。' : 'Open System Settings → Privacy & Security → Local Network, turn GitNext on, then retry.');
+        d.tips.push(zh ? '如果列表里没有 GitNext：重新安装最新构建的 GitNext 后再连接一次，系统会弹出授权提示。' : 'If GitNext isn\'t listed: install the latest GitNext build and connect again; macOS then asks for permission.');
       } else {
         d.detail = zh ? `网络无法路由到 ${addr}。` : `The network has no route to ${addr}.`;
         d.tips.push(zh ? '确认主机已开机、与本机在同一网络或已连接 VPN。' : 'Check the host is on, and on the same network or VPN as this computer.');
@@ -7301,7 +7301,7 @@
       if (!listOpts || !listOpts.subtree) {
         state.sshCurrentPath = listing.currentPath;
         try {
-          localStorage.setItem('gitmap.ssh.lastPath.' + state.selectedSshHostId, listing.currentPath);
+          localStorage.setItem('gitnext.ssh.lastPath.' + state.selectedSshHostId, listing.currentPath);
         } catch (_) {}
       }
       renderModalSshHosts();
@@ -7537,7 +7537,7 @@
     if (count > 0) {
       showToast(zh ? `已导入 ${count} 个文件` : `Imported ${count} file(s)`, 'info');
       if (refreshFn) await refreshFn();
-      window.GitMapFeatures?.refreshAllStatusesAndContext();
+      window.GitNextFeatures?.refreshAllStatusesAndContext();
     }
   }
 
@@ -7944,7 +7944,7 @@
           ? await rpc('ssh:createFile', { hostId: info.hostId, path: dir, name })
           : await rpc('local:createFile', { path: dir, name });
         await repoFilesBrowser.ensureExpanded(dir);
-        window.GitMapFeatures?.refreshAllStatusesAndContext();
+        window.GitNextFeatures?.refreshAllStatusesAndContext();
         const baseName = res.path.split(/[\\/]/).pop() || name;
         openRepoEntryInViewer(res.path, baseName, false);
       } catch (err) {
@@ -7975,7 +7975,7 @@
         if (info.isRemote) await rpc('ssh:rename', { hostId: info.hostId, path: entry.path, name });
         else await rpc('local:rename', { path: entry.path, name });
         await repoFilesBrowser.refresh();
-        window.GitMapFeatures?.refreshAllStatusesAndContext();
+        window.GitNextFeatures?.refreshAllStatusesAndContext();
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -8005,7 +8005,7 @@
             : (zh ? `已永久删除 ${entries.length} 项` : `Permanently deleted ${entries.length} item(s)`), 'status');
         }
         await repoFilesBrowser.refresh();
-        window.GitMapFeatures?.refreshAllStatusesAndContext();
+        window.GitNextFeatures?.refreshAllStatusesAndContext();
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -8049,7 +8049,7 @@
           if (res.copied && res.copied.length > 0) {
             showToast((state.lang === 'zh' ? `已上传/导入 ${res.copied.length} 项` : `Imported ${res.copied.length} item(s)`), 'info');
             await repoFilesBrowser.refresh();
-            window.GitMapFeatures?.refreshAllStatusesAndContext();
+            window.GitNextFeatures?.refreshAllStatusesAndContext();
           }
         } catch (err) {
           showToast(err.message, 'error');
@@ -8068,7 +8068,7 @@
           if (res.copied && res.copied.length > 0) {
             showToast((state.lang === 'zh' ? `已上传/导入 ${res.copied.length} 项` : `Imported ${res.copied.length} item(s)`), 'info');
             await repoFilesBrowser.refresh();
-            window.GitMapFeatures?.refreshAllStatusesAndContext();
+            window.GitNextFeatures?.refreshAllStatusesAndContext();
           }
         }
       } catch (err) {
@@ -8319,7 +8319,7 @@
         const activeInfo = activeRepoTarget();
         if (t.direction === 'upload' && activeInfo && activeInfo.isRemote && t.hostId === activeInfo.hostId && (t.destDir === repoFilesBrowser.currentPath || repoFilesBrowser.expandedDirs.has(t.destDir)) && (state.activeTabId === 'files' || isSplitWorkspace())) {
           repoFilesBrowser.refresh();
-          window.GitMapFeatures?.refreshAllStatusesAndContext();
+          window.GitNextFeatures?.refreshAllStatusesAndContext();
         }
         if (t.state === 'completed' && prev !== 'undone') {
           showToast((state.lang === 'zh' ? '传输完成：' : 'Transfer complete: ') + t.name, 'info');
@@ -8386,8 +8386,8 @@
   async function loadLaunchers(refresh) {
     const s = state.settings;
     settingsUi.launchers = await rpc('launchers:list', { refresh: !!refresh });
-    fillLauncherSelect(document.getElementById('cfgTerminalApp'), settingsUi.launchers.terminals, s['gitmap.terminal.app'] || 'system', { value: 'system', label: tr('systemDefault') });
-    fillLauncherSelect(document.getElementById('cfgEditorApp'), settingsUi.launchers.editors, s['gitmap.editor.app'] || 'auto', { value: 'auto', label: tr('autoDetect') });
+    fillLauncherSelect(document.getElementById('cfgTerminalApp'), settingsUi.launchers.terminals, s['gitnext.terminal.app'] || 'system', { value: 'system', label: tr('systemDefault') });
+    fillLauncherSelect(document.getElementById('cfgEditorApp'), settingsUi.launchers.editors, s['gitnext.editor.app'] || 'auto', { value: 'auto', label: tr('autoDetect') });
     syncLauncherCustomRows();
   }
 
@@ -8482,40 +8482,40 @@
       const s = res.settings || {};
       state.settings = s;
       settingsUi.aiInfo = aiInfo;
-      document.getElementById('cfgLanguage').value = s['git-map.language'] || 'Auto';
+      document.getElementById('cfgLanguage').value = s['gitnext.language'] || 'Auto';
       document.getElementById('cfgTheme').value = state.themePref;
-      if (s['gitmap.app.iconStyle'] && VALID_ICON_STYLE_IDS.has(s['gitmap.app.iconStyle'])) {
-        state.iconStyle = s['gitmap.app.iconStyle'];
+      if (s['gitnext.app.iconStyle'] && VALID_ICON_STYLE_IDS.has(s['gitnext.app.iconStyle'])) {
+        state.iconStyle = s['gitnext.app.iconStyle'];
       }
-      if (['auto', 'dark', 'light'].includes(s['gitmap.app.iconTheme'])) {
-        state.iconTheme = s['gitmap.app.iconTheme'];
+      if (['auto', 'dark', 'light'].includes(s['gitnext.app.iconTheme'])) {
+        state.iconTheme = s['gitnext.app.iconTheme'];
       }
       renderIconStylePicker();
-      applyIconColorStyle(s['git-map.ui.iconColorStyle'] === 'colorful' ? 'colorful' : 'monochrome', false);
-      applyLiquidGlass(['auto', 'on', 'off'].includes(s['gitmap.app.liquidGlass']) ? s['gitmap.app.liquidGlass'] : state.liquidGlassPref, false);
-      document.getElementById('cfgColourPreset').value = s['git-map.graph.colourPreset'] || 'Default';
-      document.getElementById('cfgGraphStyle').value = s['git-map.graph.style'] || 'rounded';
-      document.getElementById('cfgNodeStyle').value = s['git-map.graph.nodeStyle'] || 'Dot';
-      document.getElementById('cfgGraphDensity').value = s['git-map.graph.density'] || 'Comfortable';
-      document.getElementById('cfgSyntaxHighlight').value = s['gitmap.diff.syntaxHighlight'] === false ? 'off' : 'on';
-      document.getElementById('cfgMaxVisibleRefs').value = String(Number.isFinite(Number(s['git-map.graph.maxVisibleRefsPerCommit'])) ? Number(s['git-map.graph.maxVisibleRefsPerCommit']) : 0);
-      document.getElementById('cfgGraphOverviewBar').checked = s['git-map.graph.overviewBar.enabled'] !== false;
-      document.getElementById('cfgGraphMinimap').checked = s['git-map.graph.minimap'] !== false;
-      document.getElementById('cfgGraphScrollMarkers').checked = s['git-map.graph.scrollMarkers.enabled'] !== false;
-      document.getElementById('cfgGraphUpstreamStatus').checked = s['git-map.graph.showUpstreamStatus'] !== false;
-      document.getElementById('cfgGraphGhostRefs').checked = s['git-map.graph.showGhostRefsOnRowHover'] !== false;
-      document.getElementById('cfgGraphMuteMerge').checked = s['git-map.repository.commits.mute.mergeCommits'] === true;
-      document.getElementById('cfgRowActionsPosition').value = ['Pointer', 'Description', 'Row'].includes(s['git-map.commitRow.actionsPosition']) ? s['git-map.commitRow.actionsPosition'] : 'Pointer';
-      document.getElementById('cfgCdvFileViewType').value = s['git-map.commitDetailsView.fileView.type'] === 'File List' ? 'File List' : 'File Tree';
-      document.getElementById('cfgCdvTreeDefaultState').value = s['git-map.commitDetailsView.fileView.fileTree.defaultState'] === 'collapsed' ? 'collapsed' : 'expanded';
-      document.getElementById('cfgCdvCompactFolders').checked = s['git-map.commitDetailsView.fileView.fileTree.compactFolders'] !== false;
-      document.getElementById('cfgCdvStatGuides').checked = s['git-map.commitDetailsView.fileView.statGuides'] !== false;
-      document.getElementById('cfgLpEnabled').checked = s['git-map.launchpad.indicator.enabled'] !== false;
-      document.getElementById('cfgLpUseColors').checked = s['git-map.launchpad.indicator.useColors'] !== false;
-      document.getElementById('cfgLpLabel').value = ['item', 'counts', 'false'].includes(String(s['git-map.launchpad.indicator.label'])) ? String(s['git-map.launchpad.indicator.label']) : 'item';
-      document.getElementById('cfgLpIcon').value = s['git-map.launchpad.indicator.icon'] === 'group' ? 'group' : 'default';
-      document.getElementById('cfgTerminalCustom').value = s['gitmap.terminal.customCommand'] || '';
-      document.getElementById('cfgEditorCustom').value = s['gitmap.editor.customCommand'] || '';
+      applyIconColorStyle(s['gitnext.ui.iconColorStyle'] === 'colorful' ? 'colorful' : 'monochrome', false);
+      applyLiquidGlass(['auto', 'on', 'off'].includes(s['gitnext.app.liquidGlass']) ? s['gitnext.app.liquidGlass'] : state.liquidGlassPref, false);
+      document.getElementById('cfgColourPreset').value = s['gitnext.graph.colourPreset'] || 'Default';
+      document.getElementById('cfgGraphStyle').value = s['gitnext.graph.style'] || 'rounded';
+      document.getElementById('cfgNodeStyle').value = s['gitnext.graph.nodeStyle'] || 'Dot';
+      document.getElementById('cfgGraphDensity').value = s['gitnext.graph.density'] || 'Comfortable';
+      document.getElementById('cfgSyntaxHighlight').value = s['gitnext.diff.syntaxHighlight'] === false ? 'off' : 'on';
+      document.getElementById('cfgMaxVisibleRefs').value = String(Number.isFinite(Number(s['gitnext.graph.maxVisibleRefsPerCommit'])) ? Number(s['gitnext.graph.maxVisibleRefsPerCommit']) : 0);
+      document.getElementById('cfgGraphOverviewBar').checked = s['gitnext.graph.overviewBar.enabled'] !== false;
+      document.getElementById('cfgGraphMinimap').checked = s['gitnext.graph.minimap'] !== false;
+      document.getElementById('cfgGraphScrollMarkers').checked = s['gitnext.graph.scrollMarkers.enabled'] !== false;
+      document.getElementById('cfgGraphUpstreamStatus').checked = s['gitnext.graph.showUpstreamStatus'] !== false;
+      document.getElementById('cfgGraphGhostRefs').checked = s['gitnext.graph.showGhostRefsOnRowHover'] !== false;
+      document.getElementById('cfgGraphMuteMerge').checked = s['gitnext.repository.commits.mute.mergeCommits'] === true;
+      document.getElementById('cfgRowActionsPosition').value = ['Pointer', 'Description', 'Row'].includes(s['gitnext.commitRow.actionsPosition']) ? s['gitnext.commitRow.actionsPosition'] : 'Pointer';
+      document.getElementById('cfgCdvFileViewType').value = s['gitnext.commitDetailsView.fileView.type'] === 'File List' ? 'File List' : 'File Tree';
+      document.getElementById('cfgCdvTreeDefaultState').value = s['gitnext.commitDetailsView.fileView.fileTree.defaultState'] === 'collapsed' ? 'collapsed' : 'expanded';
+      document.getElementById('cfgCdvCompactFolders').checked = s['gitnext.commitDetailsView.fileView.fileTree.compactFolders'] !== false;
+      document.getElementById('cfgCdvStatGuides').checked = s['gitnext.commitDetailsView.fileView.statGuides'] !== false;
+      document.getElementById('cfgLpEnabled').checked = s['gitnext.launchpad.indicator.enabled'] !== false;
+      document.getElementById('cfgLpUseColors').checked = s['gitnext.launchpad.indicator.useColors'] !== false;
+      document.getElementById('cfgLpLabel').value = ['item', 'counts', 'false'].includes(String(s['gitnext.launchpad.indicator.label'])) ? String(s['gitnext.launchpad.indicator.label']) : 'item';
+      document.getElementById('cfgLpIcon').value = s['gitnext.launchpad.indicator.icon'] === 'group' ? 'group' : 'default';
+      document.getElementById('cfgTerminalCustom').value = s['gitnext.terminal.customCommand'] || '';
+      document.getElementById('cfgEditorCustom').value = s['gitnext.editor.customCommand'] || '';
 
       const providerSelect = document.getElementById('cfgAiProvider');
       providerSelect.innerHTML = '';
@@ -8530,21 +8530,21 @@
                   : p.name;
         providerSelect.appendChild(opt);
       });
-      providerSelect.value = aiInfo.presets.some((p) => p.id === s['git-map.ai.provider']) ? s['git-map.ai.provider'] : (aiInfo.presets[0] ? aiInfo.presets[0].id : '');
-      document.getElementById('cfgAiModel').value = s['git-map.ai.model'] || '';
-      document.getElementById('cfgAiBaseUrl').value = s['git-map.ai.baseUrl'] || '';
-      document.getElementById('cfgAiExplain').checked = !!s['git-map.ai.explainCommit.enabled'];
-      document.getElementById('cfgAiCommitMsg').checked = s['git-map.ai.commitMessage.enabled'] !== false;
+      providerSelect.value = aiInfo.presets.some((p) => p.id === s['gitnext.ai.provider']) ? s['gitnext.ai.provider'] : (aiInfo.presets[0] ? aiInfo.presets[0].id : '');
+      document.getElementById('cfgAiModel').value = s['gitnext.ai.model'] || '';
+      document.getElementById('cfgAiBaseUrl').value = s['gitnext.ai.baseUrl'] || '';
+      document.getElementById('cfgAiExplain').checked = !!s['gitnext.ai.explainCommit.enabled'];
+      document.getElementById('cfgAiCommitMsg').checked = s['gitnext.ai.commitMessage.enabled'] !== false;
       const asText = (v) => (v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
-      document.getElementById('cfgAiApiFormat').value = ['chat', 'responses', 'anthropic'].includes(s['git-map.ai.apiFormat']) ? s['git-map.ai.apiFormat'] : '';
-      document.getElementById('cfgAiEndpointPath').value = asText(s['git-map.ai.endpointPath']);
-      document.getElementById('cfgAiThinking').value = ['off', 'low', 'medium', 'high'].includes(s['git-map.ai.thinking']) ? s['git-map.ai.thinking'] : 'default';
-      document.getElementById('cfgAiTemperature').value = asText(s['git-map.ai.temperature']);
-      document.getElementById('cfgAiMaxTokens').value = asText(s['git-map.ai.maxTokens']);
-      document.getElementById('cfgAiTimeout').value = asText(s['git-map.ai.timeoutSeconds']);
-      document.getElementById('cfgAiStream').checked = s['git-map.ai.stream'] !== false;
-      document.getElementById('cfgAiExtraBody').value = asText(s['git-map.ai.extraBody']);
-      document.getElementById('cfgAiExtraHeaders').value = asText(s['git-map.ai.extraHeaders']);
+      document.getElementById('cfgAiApiFormat').value = ['chat', 'responses', 'anthropic'].includes(s['gitnext.ai.apiFormat']) ? s['gitnext.ai.apiFormat'] : '';
+      document.getElementById('cfgAiEndpointPath').value = asText(s['gitnext.ai.endpointPath']);
+      document.getElementById('cfgAiThinking').value = ['off', 'low', 'medium', 'high'].includes(s['gitnext.ai.thinking']) ? s['gitnext.ai.thinking'] : 'default';
+      document.getElementById('cfgAiTemperature').value = asText(s['gitnext.ai.temperature']);
+      document.getElementById('cfgAiMaxTokens').value = asText(s['gitnext.ai.maxTokens']);
+      document.getElementById('cfgAiTimeout').value = asText(s['gitnext.ai.timeoutSeconds']);
+      document.getElementById('cfgAiStream').checked = s['gitnext.ai.stream'] !== false;
+      document.getElementById('cfgAiExtraBody').value = asText(s['gitnext.ai.extraBody']);
+      document.getElementById('cfgAiExtraHeaders').value = asText(s['gitnext.ai.extraHeaders']);
       document.getElementById('cfgAiTestResult').classList.add('hidden');
       syncAiProviderFields();
       await loadLaunchers(false);
@@ -8555,62 +8555,62 @@
 
   async function saveAppSettings(closeAfter) {
     const providerSelect = document.getElementById('cfgAiProvider');
-    const prevSyntax = state.settings['gitmap.diff.syntaxHighlight'] !== false;
+    const prevSyntax = state.settings['gitnext.diff.syntaxHighlight'] !== false;
     const nextSyntax = document.getElementById('cfgSyntaxHighlight').value !== 'off';
     const updates = [
-      ['git-map.language', document.getElementById('cfgLanguage').value],
-      ['gitmap.app.theme', document.getElementById('cfgTheme').value],
-      ['gitmap.app.iconStyle', state.iconStyle],
-      ['gitmap.app.iconTheme', state.iconTheme],
-      ['git-map.ui.iconColorStyle', state.iconColorStyle],
-      ['gitmap.app.liquidGlass', state.liquidGlassPref],
-      ['git-map.graph.colourPreset', document.getElementById('cfgColourPreset').value],
-      ['git-map.graph.style', document.getElementById('cfgGraphStyle').value],
-      ['git-map.graph.nodeStyle', document.getElementById('cfgNodeStyle').value],
-      ['git-map.graph.density', document.getElementById('cfgGraphDensity').value],
-      ['gitmap.diff.syntaxHighlight', nextSyntax],
-      ['git-map.graph.maxVisibleRefsPerCommit', Math.max(0, Math.min(20, parseInt(document.getElementById('cfgMaxVisibleRefs').value || '0', 10) || 0))],
-      ['git-map.graph.overviewBar.enabled', document.getElementById('cfgGraphOverviewBar').checked],
-      ['git-map.graph.minimap', document.getElementById('cfgGraphMinimap').checked],
-      ['git-map.graph.scrollMarkers.enabled', document.getElementById('cfgGraphScrollMarkers').checked],
-      ['git-map.graph.showUpstreamStatus', document.getElementById('cfgGraphUpstreamStatus').checked],
-      ['git-map.graph.showGhostRefsOnRowHover', document.getElementById('cfgGraphGhostRefs').checked],
-      ['git-map.repository.commits.mute.mergeCommits', document.getElementById('cfgGraphMuteMerge').checked],
-      ['git-map.commitRow.actionsPosition', document.getElementById('cfgRowActionsPosition').value],
-      ['git-map.commitDetailsView.fileView.type', document.getElementById('cfgCdvFileViewType').value],
-      ['git-map.commitDetailsView.fileView.fileTree.defaultState', document.getElementById('cfgCdvTreeDefaultState').value],
-      ['git-map.commitDetailsView.fileView.fileTree.compactFolders', document.getElementById('cfgCdvCompactFolders').checked],
-      ['git-map.commitDetailsView.fileView.statGuides', document.getElementById('cfgCdvStatGuides').checked],
-      ['git-map.launchpad.indicator.enabled', document.getElementById('cfgLpEnabled').checked],
-      ['git-map.launchpad.indicator.useColors', document.getElementById('cfgLpUseColors').checked],
-      ['git-map.launchpad.indicator.label', document.getElementById('cfgLpLabel').value],
-      ['git-map.launchpad.indicator.icon', document.getElementById('cfgLpIcon').value],
-      ['gitmap.terminal.app', document.getElementById('cfgTerminalApp').value],
-      ['gitmap.terminal.customCommand', document.getElementById('cfgTerminalCustom').value.trim()],
-      ['gitmap.editor.app', document.getElementById('cfgEditorApp').value],
-      ['gitmap.editor.customCommand', document.getElementById('cfgEditorCustom').value.trim()],
-      ['git-map.ai.provider', providerSelect.value],
-      ['git-map.ai.model', document.getElementById('cfgAiModel').value.trim()],
-      ['git-map.ai.baseUrl', document.getElementById('cfgAiBaseUrl').value.trim()],
-      ['git-map.ai.explainCommit.enabled', document.getElementById('cfgAiExplain').checked],
-      ['git-map.ai.commitMessage.enabled', document.getElementById('cfgAiCommitMsg').checked]
+      ['gitnext.language', document.getElementById('cfgLanguage').value],
+      ['gitnext.app.theme', document.getElementById('cfgTheme').value],
+      ['gitnext.app.iconStyle', state.iconStyle],
+      ['gitnext.app.iconTheme', state.iconTheme],
+      ['gitnext.ui.iconColorStyle', state.iconColorStyle],
+      ['gitnext.app.liquidGlass', state.liquidGlassPref],
+      ['gitnext.graph.colourPreset', document.getElementById('cfgColourPreset').value],
+      ['gitnext.graph.style', document.getElementById('cfgGraphStyle').value],
+      ['gitnext.graph.nodeStyle', document.getElementById('cfgNodeStyle').value],
+      ['gitnext.graph.density', document.getElementById('cfgGraphDensity').value],
+      ['gitnext.diff.syntaxHighlight', nextSyntax],
+      ['gitnext.graph.maxVisibleRefsPerCommit', Math.max(0, Math.min(20, parseInt(document.getElementById('cfgMaxVisibleRefs').value || '0', 10) || 0))],
+      ['gitnext.graph.overviewBar.enabled', document.getElementById('cfgGraphOverviewBar').checked],
+      ['gitnext.graph.minimap', document.getElementById('cfgGraphMinimap').checked],
+      ['gitnext.graph.scrollMarkers.enabled', document.getElementById('cfgGraphScrollMarkers').checked],
+      ['gitnext.graph.showUpstreamStatus', document.getElementById('cfgGraphUpstreamStatus').checked],
+      ['gitnext.graph.showGhostRefsOnRowHover', document.getElementById('cfgGraphGhostRefs').checked],
+      ['gitnext.repository.commits.mute.mergeCommits', document.getElementById('cfgGraphMuteMerge').checked],
+      ['gitnext.commitRow.actionsPosition', document.getElementById('cfgRowActionsPosition').value],
+      ['gitnext.commitDetailsView.fileView.type', document.getElementById('cfgCdvFileViewType').value],
+      ['gitnext.commitDetailsView.fileView.fileTree.defaultState', document.getElementById('cfgCdvTreeDefaultState').value],
+      ['gitnext.commitDetailsView.fileView.fileTree.compactFolders', document.getElementById('cfgCdvCompactFolders').checked],
+      ['gitnext.commitDetailsView.fileView.statGuides', document.getElementById('cfgCdvStatGuides').checked],
+      ['gitnext.launchpad.indicator.enabled', document.getElementById('cfgLpEnabled').checked],
+      ['gitnext.launchpad.indicator.useColors', document.getElementById('cfgLpUseColors').checked],
+      ['gitnext.launchpad.indicator.label', document.getElementById('cfgLpLabel').value],
+      ['gitnext.launchpad.indicator.icon', document.getElementById('cfgLpIcon').value],
+      ['gitnext.terminal.app', document.getElementById('cfgTerminalApp').value],
+      ['gitnext.terminal.customCommand', document.getElementById('cfgTerminalCustom').value.trim()],
+      ['gitnext.editor.app', document.getElementById('cfgEditorApp').value],
+      ['gitnext.editor.customCommand', document.getElementById('cfgEditorCustom').value.trim()],
+      ['gitnext.ai.provider', providerSelect.value],
+      ['gitnext.ai.model', document.getElementById('cfgAiModel').value.trim()],
+      ['gitnext.ai.baseUrl', document.getElementById('cfgAiBaseUrl').value.trim()],
+      ['gitnext.ai.explainCommit.enabled', document.getElementById('cfgAiExplain').checked],
+      ['gitnext.ai.commitMessage.enabled', document.getElementById('cfgAiCommitMsg').checked]
     ];
     const req = readAiRequestForm();
     const toNumber = (v) => (v === '' || !isFinite(Number(v)) ? '' : Number(v));
     updates.push(
-      ['git-map.ai.apiFormat', req.apiFormat],
-      ['git-map.ai.endpointPath', req.endpointPath],
-      ['git-map.ai.thinking', req.thinking === 'default' ? '' : req.thinking],
-      ['git-map.ai.temperature', toNumber(req.temperature)],
-      ['git-map.ai.maxTokens', toNumber(req.maxTokens)],
-      ['git-map.ai.timeoutSeconds', toNumber(req.timeoutSeconds)],
-      ['git-map.ai.stream', req.stream],
-      ['git-map.ai.extraBody', req.extraBody],
-      ['git-map.ai.extraHeaders', req.extraHeaders]
+      ['gitnext.ai.apiFormat', req.apiFormat],
+      ['gitnext.ai.endpointPath', req.endpointPath],
+      ['gitnext.ai.thinking', req.thinking === 'default' ? '' : req.thinking],
+      ['gitnext.ai.temperature', toNumber(req.temperature)],
+      ['gitnext.ai.maxTokens', toNumber(req.maxTokens)],
+      ['gitnext.ai.timeoutSeconds', toNumber(req.timeoutSeconds)],
+      ['gitnext.ai.stream', req.stream],
+      ['gitnext.ai.extraBody', req.extraBody],
+      ['gitnext.ai.extraHeaders', req.extraHeaders]
     );
     const changedMap = {};
     for (const [key, value] of updates) {
-      if (state.settings[key] !== value && !(state.settings[key] === undefined && (value === '' || (key === 'git-map.ai.stream' && value === true)))) {
+      if (state.settings[key] !== value && !(state.settings[key] === undefined && (value === '' || (key === 'gitnext.ai.stream' && value === true)))) {
         changedMap[key] = value;
       }
     }
@@ -8721,7 +8721,7 @@
   document.getElementById('btnRedetectApps').addEventListener('click', () => loadLaunchers(true).catch((err) => showToast(err.message, 'error')));
   document.getElementById('btnClearAiKey').addEventListener('click', async () => {
     try {
-      await rpc('settings:update', { key: 'git-map.ai.provider', value: document.getElementById('cfgAiProvider').value });
+      await rpc('settings:update', { key: 'gitnext.ai.provider', value: document.getElementById('cfgAiProvider').value });
       await rpc('ai:clearApiKey');
       settingsUi.aiInfo = await rpc('ai:info');
       syncAiProviderFields();
@@ -8945,12 +8945,12 @@
         splitMenu.querySelector('.act-scm-menu-composer')?.addEventListener('click', () => {
           closeSplitMenu();
           modal.classList.add('hidden');
-          window.GitMapRemoteAndGitUI?.openCommitComposerModal?.();
+          window.GitNextRemoteAndGitUI?.openCommitComposerModal?.();
         });
         splitMenu.querySelector('.act-scm-menu-patch')?.addEventListener('click', () => {
           closeSplitMenu();
           modal.classList.add('hidden');
-          window.GitMapRemoteAndGitUI?.openPatchBundleModal?.('export');
+          window.GitNextRemoteAndGitUI?.openPatchBundleModal?.('export');
         });
         splitMenu.querySelector('.act-scm-menu-undo')?.addEventListener('click', async () => {
           closeSplitMenu();
@@ -8960,7 +8960,7 @@
               zh ? `已软撤销提交「${undone.subject}」，改动保留在暂存区` : `Soft-reset commit "${undone.subject}" (changes kept staged)`,
               'info'
             );
-            window.GitMapFeatures?.refreshAllStatusesAndContext();
+            window.GitNextFeatures?.refreshAllStatusesAndContext();
             if (undone.status) renderScmState(undone.status);
           } catch (err) {
             showToast(err.message, 'error');
@@ -8998,7 +8998,7 @@
               {
                 detail: subjectLine,
                 actionLabel: zh ? '查看 Reflog' : 'View Reflog',
-                onAction: () => window.GitMapFeatures && window.GitMapFeatures.openReflogModal && window.GitMapFeatures.openReflogModal()
+                onAction: () => window.GitNextFeatures && window.GitNextFeatures.openReflogModal && window.GitNextFeatures.openReflogModal()
               }
             );
           } else {
@@ -9014,12 +9014,12 @@
                     zh ? `已撤销「${undone.subject}」，改动已回到暂存区` : `Undid "${undone.subject}" — changes remain staged`,
                     'info'
                   );
-                  window.GitMapFeatures?.refreshAllStatusesAndContext();
+                  window.GitNextFeatures?.refreshAllStatusesAndContext();
                 }
               }
             );
           }
-          window.GitMapFeatures?.refreshAllStatusesAndContext();
+          window.GitNextFeatures?.refreshAllStatusesAndContext();
           if (next.staged.length === 0 && next.unstaged.length === 0) {
             modal.classList.add('hidden');
             activateTab('graph');
@@ -9085,7 +9085,7 @@
           if (!ok) return;
           try {
             renderScmState(await rpc('scm:discard', { repo: state.activeRepo, files: st.unstaged.map((x) => ({ path: x.path, status: x.status })) }));
-            window.GitMapFeatures?.refreshAllStatusesAndContext();
+            window.GitNextFeatures?.refreshAllStatusesAndContext();
           } catch (err) {
             showToast(err.message, 'error');
           }
@@ -9095,7 +9095,7 @@
       const aiReviewBtn = bodyEl.querySelector('.act-scm-ai-review');
       if (aiReviewBtn) {
         aiReviewBtn.addEventListener('click', () => {
-          window.GitMapFeatures?.openAiCodeReviewModal(state.activeRepo, st.staged.length > 0 ? 'staged' : 'all');
+          window.GitNextFeatures?.openAiCodeReviewModal(state.activeRepo, st.staged.length > 0 ? 'staged' : 'all');
         });
       }
 
@@ -9107,7 +9107,7 @@
         row.querySelector('.scm-file-path').addEventListener('click', () => {
           modal.classList.add('hidden');
           if (rowKind === 'conflict') {
-            window.GitMapFeatures?.openConflictResolverTab(state.activeRepo, filePath);
+            window.GitNextFeatures?.openConflictResolverTab(state.activeRepo, filePath);
             return;
           }
           openDiffTab({
@@ -9124,15 +9124,15 @@
         if (resolveBtn) {
           resolveBtn.addEventListener('click', () => {
             modal.classList.add('hidden');
-            window.GitMapFeatures?.openConflictResolverTab(state.activeRepo, filePath);
+            window.GitNextFeatures?.openConflictResolverTab(state.activeRepo, filePath);
           });
         }
         const hunksBtn = row.querySelector('.act-scm-hunks');
         if (hunksBtn) {
           hunksBtn.addEventListener('click', () => {
-            window.GitMapFeatures?.openHunkStagingModal(state.activeRepo, filePath, rowKind === 'staged', async () => {
+            window.GitNextFeatures?.openHunkStagingModal(state.activeRepo, filePath, rowKind === 'staged', async () => {
               renderScmState(await rpc('scm:status', { repo: state.activeRepo }));
-              window.GitMapFeatures?.refreshAllStatusesAndContext();
+              window.GitNextFeatures?.refreshAllStatusesAndContext();
             });
           });
         }
@@ -9149,7 +9149,7 @@
             if (!ok) return;
             try {
               renderScmState(await rpc('scm:discard', { repo: state.activeRepo, files: [{ path: filePath, status: stCode }] }));
-              window.GitMapFeatures?.refreshAllStatusesAndContext();
+              window.GitNextFeatures?.refreshAllStatusesAndContext();
             } catch (err) {
               showToast(err.message, 'error');
             }
@@ -9346,7 +9346,7 @@
     document.getElementById('promptCloseBtn').onclick = () => respond(undefined);
 
     if (kind === 'inputBox') {
-      titleEl.textContent = req.title || 'GitMap Input';
+      titleEl.textContent = req.title || 'GitNext Input';
       bodyEl.innerHTML = `
         ${req.prompt ? `<p style="margin:0;color:var(--vscode-foreground);">${escapeHtml(req.prompt)}</p>` : ''}
         <input id="promptInputField" type="${req.password ? 'password' : 'text'}" placeholder="${escapeHtml(req.placeHolder || '')}" value="${escapeHtml(req.value || '')}" />
@@ -9597,7 +9597,7 @@
       }
     } else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'p') {
       e.preventDefault();
-      window.GitMapFeatures?.openCommandPalette();
+      window.GitNextFeatures?.openCommandPalette();
     }
   });
 
@@ -9851,7 +9851,7 @@
       const id = btn.closest('.sidebar-section').getAttribute('data-section');
       if (state.collapsedSections.has(id)) state.collapsedSections.delete(id);
       else state.collapsedSections.add(id);
-      saveUiSet('gitmap.sidebar.collapsedSections', state.collapsedSections);
+      saveUiSet('gitnext.sidebar.collapsedSections', state.collapsedSections);
       renderSidebar();
     });
   });
@@ -9859,7 +9859,7 @@
     const sidebar = document.getElementById('sidebar');
     const resizer = document.getElementById('sidebarResizer');
     try {
-      const saved = Number(localStorage.getItem('gitmap.sidebar.width'));
+      const saved = Number(localStorage.getItem('gitnext.sidebar.width'));
       if (saved >= 200 && saved <= 520) sidebar.style.width = saved + 'px';
     } catch (_) {}
     let dragging = false;
@@ -9883,13 +9883,13 @@
       pointerMachine?.send('END');
       document.body.classList.remove('resizing-x');
       try {
-        localStorage.setItem('gitmap.sidebar.width', String(parseInt(sidebar.style.width, 10)));
+        localStorage.setItem('gitnext.sidebar.width', String(parseInt(sidebar.style.width, 10)));
       } catch (_) {}
     });
     resizer.addEventListener('dblclick', () => {
       sidebar.style.width = '';
       try {
-        localStorage.removeItem('gitmap.sidebar.width');
+        localStorage.removeItem('gitnext.sidebar.width');
       } catch (_) {}
     });
   })();
@@ -9959,8 +9959,8 @@
     }
   });
 
-  // Expose read-only DX / AX runtime inspector on window.__GITMAP_INSPECT__
-  window.__GITMAP_INSPECT__ = {
+  // Expose read-only DX / AX runtime inspector on window.__GITNEXT_INSPECT__
+  window.__GITNEXT_INSPECT__ = {
     getStateSnapshot() {
       const modalIds = ['promptModal', 'clientDialogModal', 'featureModal', 'commandPaletteModal', 'scmModal', 'appSettingsModal', 'sshModal', 'localModal'];
       return {
@@ -10007,7 +10007,7 @@
   };
 
   // Expose shell API for modular feature controllers in /features.js
-  window.GitMapApp = {
+  window.GitNextApp = {
     state,
     ICONS,
     desktopApi,
@@ -10060,14 +10060,14 @@
     setAppIconPrefs
   };
 
-  // Sync theme, iconColorStyle, and Liquid Glass whenever gitMapFrame finishes (re)loading
-  document.getElementById('gitMapFrame')?.addEventListener('load', () => {
-    const frame = document.getElementById('gitMapFrame');
+  // Sync theme, iconColorStyle, and Liquid Glass whenever gitNextFrame finishes (re)loading
+  document.getElementById('gitNextFrame')?.addEventListener('load', () => {
+    const frame = document.getElementById('gitNextFrame');
     if (frame && frame.contentWindow) {
       try {
-        frame.contentWindow.postMessage({ __gitmapTheme: state.theme }, window.location.origin);
-        frame.contentWindow.postMessage({ __gitmapIconColorStyle: state.iconColorStyle }, window.location.origin);
-        frame.contentWindow.postMessage({ __gitmapLiquidGlass: resolveLiquidGlass(state.liquidGlassPref) }, window.location.origin);
+        frame.contentWindow.postMessage({ __gitnextTheme: state.theme }, window.location.origin);
+        frame.contentWindow.postMessage({ __gitnextIconColorStyle: state.iconColorStyle }, window.location.origin);
+        frame.contentWindow.postMessage({ __gitnextLiquidGlass: resolveLiquidGlass(state.liquidGlassPref) }, window.location.origin);
       } catch (_) {}
     }
   });

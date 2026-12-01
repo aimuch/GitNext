@@ -171,7 +171,7 @@
     };
   }
 
-  window.GitMapFsm = {
+  window.GitNextFsm = {
     createMachine,
     registry
   };

@@ -1,6 +1,6 @@
-# GitMap — 跨平台独立桌面应用 & Web 服务（含 Remote - SSH 远程仓库浏览）
+# GitNext — 跨平台独立桌面应用 & Web 服务（含 Remote - SSH 远程仓库浏览）
 
-基于 `vscode-git-map` 核心引擎构建的**独立跨平台 Git 可视化图谱与仓库管理应用**，同时支持：
+基于 `vscode-gitnext` 核心引擎构建的**独立跨平台 Git 可视化图谱与仓库管理应用**，同时支持：
 1. **Electron 跨平台桌面客户端**（macOS `.dmg/.app`、Windows `.exe`、Linux `.AppImage/.deb`）
 2. **本地 / 自托管 Web 服务模式**（直接在任意现代浏览器中打开使用）
 3. **类 VS Code Remote - SSH 远程仓库路径浏览与操作**（自动解析 `~/.ssh/config`、支持密钥/Agent/密码/ProxyJump、可视化浏览远程目录树、自动识别 `.git` 仓库与当前分支、批量扫描远程子目录仓库、远程执行完整 Git 图谱操作与终端会话）
@@ -17,7 +17,7 @@
   - **子目录批量扫描**：支持一键扫描远程工作区多级子目录中的所有 Git 仓库并批量添加。
 - **单连接多路复用**：基于持久化的 SSHv2 + SFTP 连接池执行远程 Git 命令与文件读写，无需在远程服务器预装额外 Agent（仅需远程装有 `git`）。
 
-### 2. 100% 完整 Git Map 图谱能力
+### 2. 100% 完整 GitNext 图谱能力
 - 完整保留分支图谱、Minimap 缩略图、提交搜索、分支对比（Branch Compare）、分支清理（Branch Cleanup）、交互式变基（Interactive Rebase）、拣选（Cherry-pick）、储藏（Stash）、工作树（Worktree）、二分查找（Bisect）、补丁导出/应用（Patch）、操作撤销（Undo）等全部能力，且**本地仓库与远程 SSH 仓库均可一致使用**。
 - 内置 **AI 提交解释（Explain Commit）与 AI 提交说明生成**，支持 DeepSeek、Qwen（通义千问）、Kimi、Doubao（豆包）、OpenAI、Ollama 与任意 OpenAI 兼容接口。
 
@@ -45,7 +45,7 @@
   - 设置页会实时显示**请求预览**，还有「保存并测试连接」按钮。
 
 ### 8. 安全
-- 内置服务只接受来自 GitMap 页面本身的 WebSocket 连接（校验 Origin 与 Host），防止其它网页或 DNS 重绑定驱动终端与 SSH。
+- 内置服务只接受来自 GitNext 页面本身的 WebSocket 连接（校验 Origin 与 Host），防止其它网页或 DNS 重绑定驱动终端与 SSH。
 
 ---
 
@@ -68,8 +68,8 @@ npm run build
 | `npm run build` | 编译源码 | `dist/`（不是安装包） |
 | `npm start` | 编译并启动桌面版 | 无 |
 | `npm run desktop` | 直接启动已编译的桌面版 | 无 |
-| `npm run pack` | 编译并生成免安装 App 目录 | `release/mac-arm64/GitMap.app` 等 |
-| `npm run dist:mac` 等 | 编译并打包安装包 | `release/GitMap-<版本>-mac-arm64.dmg` 等 |
+| `npm run pack` | 编译并生成免安装 App 目录 | `release/mac-arm64/GitNext.app` 等 |
+| `npm run dist:mac` 等 | 编译并打包安装包 | `release/GitNext-<版本>-mac-arm64.dmg` 等 |
 
 ### 模式一：启动跨平台桌面端 App（Electron）
 
@@ -129,7 +129,7 @@ npm test
 - `src/desktop/` — Electron 跨平台桌面主进程（`main.ts`）与安全预加载桥（`preload.ts`）
 - `src/server/` — 双模式共享 HTTP + WebSocket 核心服务（`appServer.ts`）、内置 Diff 引擎（`diffService.ts`）、本地/SSH 终端管理（`terminalManager.ts`）
 - `src/remote/` — `~/.ssh/config` 解析器（`sshConfigParser.ts`）、SSHv2/SFTP 连接池与远程目录路径浏览器（`sshManager.ts`）、统一本地/远程传输抽象（`repoTransport.ts`）
-- `src/platform/` — 独立运行时平台适配层（`vscode.ts`、`hostBridge.ts`），持久化配置、状态与密钥存储于 `~/.gitmap/`（桌面端位于应用 `userData` 目录）
-- `src/` & `web/` — Git Map 核心引擎与图谱前端组件
+- `src/platform/` — 独立运行时平台适配层（`vscode.ts`、`hostBridge.ts`），持久化配置、状态与密钥存储于 `~/.gitnext/`（桌面端位于应用 `userData` 目录）
+- `src/` & `web/` — GitNext 核心引擎与图谱前端组件
 - `public/` — 独立应用外壳界面（本地/远程侧边栏、Remote-SSH 路径浏览器弹窗、并排/行内 Diff 视图、文件 Blame 视图、内置 xterm 终端、深浅色主题）
 - `src/tests/` — 自动化单元与端到端 SSH 回路测试

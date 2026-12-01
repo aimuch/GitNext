@@ -1,5 +1,6 @@
 import * as crypto from 'crypto';
 import * as https from 'https';
+import { LEGACY_BACKUP_FORMAT, migrateLegacyKeys } from '../legacyName';
 
 export interface BackupPayload {
   schemaVersion: 1;
@@ -13,7 +14,7 @@ export interface BackupPayload {
     port?: number;
     /** SSH login name (SshHostProfile.user). */
     user?: string;
-    /** Legacy name of `user` (backups written before 2026-11-20); still read on import and written for older GitMap versions. */
+    /** Legacy name of `user` (backups written before 2026-11-20); still read on import and written for older GitNext versions. */
     username?: string;
     authType?: string;
     privateKeyPath?: string;
@@ -29,7 +30,7 @@ export interface BackupPayload {
 }
 
 export interface EncryptedBackupEnvelope {
-  format: 'gitmap-backup-v1';
+  format: 'gitnext-backup-v1';
   encrypted: true;
   kdf: 'scrypt';
   cipher: 'aes-256-gcm';
@@ -40,7 +41,7 @@ export interface EncryptedBackupEnvelope {
 }
 
 export interface PlainBackupEnvelope {
-  format: 'gitmap-backup-v1';
+  format: 'gitnext-backup-v1';
   encrypted: false;
   payload: BackupPayload;
 }
@@ -90,7 +91,7 @@ export function createBackupEnvelope(payload: BackupPayload, passphrase?: string
   const pass = typeof passphrase === 'string' ? passphrase.trim() : '';
   if (!pass) {
     return {
-      format: 'gitmap-backup-v1',
+      format: 'gitnext-backup-v1',
       encrypted: false,
       payload
     };
@@ -103,7 +104,7 @@ export function createBackupEnvelope(payload: BackupPayload, passphrase?: string
   const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
   const tag = cipher.getAuthTag();
   return {
-    format: 'gitmap-backup-v1',
+    format: 'gitnext-backup-v1',
     encrypted: true,
     kdf: 'scrypt',
     cipher: 'aes-256-gcm',
@@ -123,8 +124,8 @@ export function parseBackupEnvelope(raw: string | BackupEnvelope, passphrase?: s
       throw new Error('Backup file is not valid JSON.');
     }
   }
-  if (!obj || typeof obj !== 'object' || obj.format !== 'gitmap-backup-v1') {
-    throw new Error('Unsupported backup format (expected gitmap-backup-v1).');
+  if (!obj || typeof obj !== 'object' || (obj.format !== 'gitnext-backup-v1' && obj.format !== LEGACY_BACKUP_FORMAT)) {
+    throw new Error('Unsupported backup format (expected gitnext-backup-v1).');
   }
 
   if (obj.encrypted === true) {
@@ -143,7 +144,7 @@ export function parseBackupEnvelope(raw: string | BackupEnvelope, passphrase?: s
       const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
       const payload = JSON.parse(decrypted);
       if (!payload || typeof payload !== 'object') throw new Error('Invalid decrypted payload.');
-      return payload as BackupPayload;
+      return migrateBackupPayloadKeys(payload as BackupPayload);
     } catch (err: any) {
       if (String(err?.message || '').startsWith('PASSPHRASE_REQUIRED')) throw err;
       throw new Error('Failed to decrypt backup: wrong passphrase or corrupted file.');
@@ -153,7 +154,14 @@ export function parseBackupEnvelope(raw: string | BackupEnvelope, passphrase?: s
   if (!obj.payload || typeof obj.payload !== 'object') {
     throw new Error('Backup envelope is missing payload.');
   }
-  return obj.payload as BackupPayload;
+  return migrateBackupPayloadKeys(obj.payload as BackupPayload);
+}
+
+/** Backups exported before the rename carry settings and client-storage keys under the former name. */
+function migrateBackupPayloadKeys(payload: BackupPayload): BackupPayload {
+  if (payload.settings && typeof payload.settings === 'object') payload.settings = migrateLegacyKeys(payload.settings).result;
+  if (payload.clientPrefs && typeof payload.clientPrefs === 'object') payload.clientPrefs = migrateLegacyKeys(payload.clientPrefs).result;
+  return payload;
 }
 
 export function compareSemver(a: string, b: string): number {
@@ -178,7 +186,7 @@ export function compareSemver(a: string, b: string): number {
 
 export function checkGitHubUpdate(
   currentVersion: string,
-  repoSlug = 'aimuch/GitMap',
+  repoSlug = 'aimuch/GitNext',
   timeoutMs = 8000
 ): Promise<UpdateCheckResult> {
   return new Promise((resolve) => {
@@ -187,7 +195,7 @@ export function checkGitHubUpdate(
         hostname: 'api.github.com',
         path: `/repos/${repoSlug}/releases/latest`,
         headers: {
-          'User-Agent': `GitMap/${currentVersion}`,
+          'User-Agent': `GitNext/${currentVersion}`,
           Accept: 'application/vnd.github+json'
         },
         timeout: timeoutMs

@@ -23,7 +23,7 @@ import {
   sanitizeSshHostsForExport
 } from '../server/settingsBackupService';
 
-describe('GitMap Enhancements Suite', () => {
+describe('GitNext Enhancements Suite', () => {
   it('sanitizes SSH hosts and round-trips plain & AES-256-GCM encrypted config backups', () => {
     const rawHosts = [
       {
@@ -58,7 +58,7 @@ describe('GitMap Enhancements Suite', () => {
       schemaVersion: 1,
       exportedAt: new Date().toISOString(),
       appVersion: '1.0.0',
-      settings: { 'gitmap.theme': 'dark' },
+      settings: { 'gitnext.theme': 'dark' },
       sshHosts: sanitized,
       clientPrefs: { customShortcuts: { contentSearch: 'Mod+Shift+F' } }
     };
@@ -141,14 +141,14 @@ describe('GitMap Enhancements Suite', () => {
   });
 
   it('runs full-text content search and folder diff + selective sync on local directories', async () => {
-    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'gitmap-enh-'));
+    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-enh-'));
     try {
       const dirA = path.join(tmpBase, 'left');
       const dirB = path.join(tmpBase, 'right');
       fs.mkdirSync(path.join(dirA, 'src'), { recursive: true });
       fs.mkdirSync(path.join(dirB, 'src'), { recursive: true });
 
-      fs.writeFileSync(path.join(dirA, 'src', 'hello.ts'), 'export const GREETING = "Hello GitMap";\nconsole.log(GREETING);\n');
+      fs.writeFileSync(path.join(dirA, 'src', 'hello.ts'), 'export const GREETING = "Hello GitNext";\nconsole.log(GREETING);\n');
       fs.writeFileSync(path.join(dirA, 'only-left.txt'), 'left only content');
       fs.writeFileSync(path.join(dirB, 'src', 'hello.ts'), 'export const GREETING = "Changed";\n');
       fs.writeFileSync(path.join(dirB, 'only-right.txt'), 'right only content');
@@ -232,7 +232,7 @@ describe('GitMap Enhancements Suite', () => {
 
   it('opens a file itself in an editor, encodes remote URIs, and avoids connecting disconnected SSH hosts', async () => {
     const { resolveLaunchTarget, __test } = await import('../server/launchers');
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitmap-launch-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-launch-'));
     try {
       const file = path.join(dir, 'main.ts');
       fs.writeFileSync(file, 'export {};\n');
@@ -380,7 +380,7 @@ describe('GitMap Enhancements Suite', () => {
   });
 
   it('streams blobs via persistent git cat-file --batch pool with truncation safety, binary/empty files, and LRU cache', async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitmap-catfile-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-catfile-'));
     const pool = new CatFileBatchPool({ maxWorkers: 2, idleTimeoutMs: 5000, maxCachedBlobs: 16 });
     try {
       execFileSync('git', ['init', '-b', 'main'], { cwd: tmpDir });
@@ -389,7 +389,7 @@ describe('GitMap Enhancements Suite', () => {
       fs.mkdirSync(path.join(tmpDir, 'docs'), { recursive: true });
       fs.writeFileSync(path.join(tmpDir, 'hello.txt'), 'hello cat-file\n');
       fs.writeFileSync(path.join(tmpDir, 'empty.txt'), '');
-      fs.writeFileSync(path.join(tmpDir, 'docs', '中文 说明.md'), '你好 GitMap!\n');
+      fs.writeFileSync(path.join(tmpDir, 'docs', '中文 说明.md'), '你好 GitNext!\n');
       fs.writeFileSync(path.join(tmpDir, 'big.bin'), Buffer.concat([Buffer.from([0x00, 0x01, 0x02]), Buffer.alloc(4096, 0x41)]));
       execFileSync('git', ['add', '.'], { cwd: tmpDir });
       execFileSync('git', ['commit', '-m', 'init'], { cwd: tmpDir });
@@ -408,7 +408,7 @@ describe('GitMap Enhancements Suite', () => {
       assert.strictEqual(rBigTrunc?.buffer.length, 64);
       assert.strictEqual(rBigTrunc?.size, 4099);
       assert.strictEqual(rEmpty?.buffer.length, 0);
-      assert.strictEqual(rCjk?.buffer.toString('utf8'), '你好 GitMap!\n');
+      assert.strictEqual(rCjk?.buffer.toString('utf8'), '你好 GitNext!\n');
       assert.strictEqual(rMissing, null);
       assert.strictEqual(pool.activeWorkerCount, 1);
 

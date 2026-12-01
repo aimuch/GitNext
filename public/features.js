@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const App = window.GitMapApp;
+  const App = window.GitNextApp;
   if (!App) return;
 
   const {
@@ -47,7 +47,7 @@
     const win = modal.querySelector('.feature-modal-window');
     win.style.width = opts.width || 'min(880px, 94vw)';
     document.getElementById('featureModalIcon').innerHTML = opts.icon || ICONS.layers || '';
-    document.getElementById('featureModalTitle').textContent = opts.title || 'GitMap';
+    document.getElementById('featureModalTitle').textContent = opts.title || 'GitNext';
     const badge = document.getElementById('featureModalBadge');
     if (opts.badge) {
       badge.textContent = opts.badge;
@@ -1874,12 +1874,12 @@
       { id: 'layout-tabs', icon: ICONS.layoutTabs, title: T('切换回单栏标签页模式', 'Switch to Single-Pane Tabs Mode'), sub: '', run: () => App.setWorkspaceLayout?.('tabs') },
       { id: 'scm', icon: ICONS.commit, title: T('暂存与提交更改 (Stage & Commit)', 'Stage & Commit Working Tree'), sub: T('按文件、代码块或代码行暂存 / 丢弃 / 提交', 'Stage files, hunks, or lines and commit'), kbd: '⇧⌘G', run: () => openScmModal() },
       { id: 'amend-head', icon: ICONS.pencil || ICONS.commit, title: T('修改最新提交 (git commit --amend)', 'Amend Latest Commit (git commit --amend)'), sub: T('修改提交说明、合并暂存区改动、更改作者或重置提交时间', 'Edit message, fold staged changes, change author, or reset commit date'), run: () => openScmModal('', { amend: true }) },
-      { id: 'commit-composer', icon: ICONS.sparkle, title: T('AI 提交编排器 (Commit Composer)', 'AI Commit Composer (Split Changes into Atomic Commits)'), sub: T('将工作区多项改动智能拆分为多个逻辑清晰的原子提交并顺序执行', 'Group noisy working tree files into ordered atomic commits with AI or heuristics'), run: () => window.GitMapRemoteAndGitUI?.openCommitComposerModal() },
-      { id: 'patch-bundle', icon: ICONS.patch || ICONS.copy, title: T('便携式 Review Patch 补丁包（导出 / 导入预检）', 'Portable Review Patch Bundles (Export / Inspect & Apply)'), sub: T('无需推送分支即可分享完整上下文补丁包，支持预检与 --3way 应用', 'Share uncommitted or range diffs with metadata, check cleanly, and apply'), run: () => window.GitMapRemoteAndGitUI?.openPatchBundleModal() },
-      { id: 'launchpad', icon: ICONS.flame || ICONS.chart, title: T('多仓库指挥台 & 活动热力图 (Launchpad)', 'Multi-Repo Launchpad & Activity Heatmap'), sub: T('跨仓库行动清单（冲突/待提交/待推送/落后）+ 16 周交互式提交热力图', 'Actionable cross-repo buckets plus interactive 16-week commit heatmap'), kbd: '⇧⌘D', run: () => window.GitMapRemoteAndGitUI?.openMultiRepoDashboardModal() },
-      { id: 'compare-commits', icon: ICONS.branch || ICONS.layers, title: T('对比两个分支的指定提交 (Compare Commits)', 'Compare Specific Commits Across Branches'), sub: T('在两个分支/标签上分别挑选任意提交，对比精确文件差异与独有提交', 'Pick any commit on two branches or tags to compare file diffs and unique commits'), run: () => window.GitMapRemoteAndGitUI?.openCommitCompareModal() },
+      { id: 'commit-composer', icon: ICONS.sparkle, title: T('AI 提交编排器 (Commit Composer)', 'AI Commit Composer (Split Changes into Atomic Commits)'), sub: T('将工作区多项改动智能拆分为多个逻辑清晰的原子提交并顺序执行', 'Group noisy working tree files into ordered atomic commits with AI or heuristics'), run: () => window.GitNextRemoteAndGitUI?.openCommitComposerModal() },
+      { id: 'patch-bundle', icon: ICONS.patch || ICONS.copy, title: T('便携式 Review Patch 补丁包（导出 / 导入预检）', 'Portable Review Patch Bundles (Export / Inspect & Apply)'), sub: T('无需推送分支即可分享完整上下文补丁包，支持预检与 --3way 应用', 'Share uncommitted or range diffs with metadata, check cleanly, and apply'), run: () => window.GitNextRemoteAndGitUI?.openPatchBundleModal() },
+      { id: 'launchpad', icon: ICONS.flame || ICONS.chart, title: T('多仓库指挥台 & 活动热力图 (Launchpad)', 'Multi-Repo Launchpad & Activity Heatmap'), sub: T('跨仓库行动清单（冲突/待提交/待推送/落后）+ 16 周交互式提交热力图', 'Actionable cross-repo buckets plus interactive 16-week commit heatmap'), kbd: '⇧⌘D', run: () => window.GitNextRemoteAndGitUI?.openMultiRepoDashboardModal() },
+      { id: 'compare-commits', icon: ICONS.branch || ICONS.layers, title: T('对比两个分支的指定提交 (Compare Commits)', 'Compare Specific Commits Across Branches'), sub: T('在两个分支/标签上分别挑选任意提交，对比精确文件差异与独有提交', 'Pick any commit on two branches or tags to compare file diffs and unique commits'), run: () => window.GitNextRemoteAndGitUI?.openCommitCompareModal() },
       { id: 'browse-commit-files', icon: ICONS.folderOpen, title: T('浏览提交历史全量文件快照 (Commit Snapshot Files)', 'Browse Full Repository Files at Commit'), sub: T('查看任意提交当时仓库内的完整目录树与文件内容，支持模糊搜索与一键还原', 'Explore every file & folder at any commit, fuzzy-search paths, diff, or restore'), run: () => App.openCommitTreeTab?.({ repo: state.activeRepo, commitHash: 'HEAD' }) },
-      { id: 'deleted-files', icon: ICONS.history, title: T('已删除文件 / 文件夹历史溯源 (Deleted Files Archaeology)', 'Find Deleted Files & Folders in History'), sub: T('定位某个文件或目录在何时被哪次提交删除，查看删前内容、时光机或一键恢复', 'Find when files/folders were deleted, view pre-delete snapshots, Time Machine, or restore'), run: () => window.GitMapRemoteAndGitUI?.openDeletedFilesModal?.() },
+      { id: 'deleted-files', icon: ICONS.history, title: T('已删除文件 / 文件夹历史溯源 (Deleted Files Archaeology)', 'Find Deleted Files & Folders in History'), sub: T('定位某个文件或目录在何时被哪次提交删除，查看删前内容、时光机或一键恢复', 'Find when files/folders were deleted, view pre-delete snapshots, Time Machine, or restore'), run: () => window.GitNextRemoteAndGitUI?.openDeletedFilesModal?.() },
       { id: 'rebase', icon: ICONS.merge, title: T('可视化交互式变基 (Interactive Rebase)', 'Visual Interactive Rebase'), sub: T('拖拽排序提交、Pick / Reword / Squash / Fixup / Drop', 'Reorder, reword, squash, fixup, or drop commits'), run: () => openInteractiveRebaseModal() },
       { id: 'worktrees', icon: ICONS.layers, title: T('Git Worktree 多工作树管理', 'Manage Git Worktrees'), sub: T('并行检出多个分支供多任务 / 多 Agent 同时开发', 'Checkout multiple branches simultaneously in parallel folders'), run: () => openWorktreesModal() },
       { id: 'prs', icon: ICONS.pullRequest, title: T('Pull Requests / Merge Requests 协作', 'Pull Requests & Merge Requests'), sub: T('查看 PR 与 CI 状态、检出分支、AI 生成并发起 PR', 'View PRs & CI checks, checkout PR branch, or create PR with AI'), run: () => openPullRequestsModal() },
@@ -1920,17 +1920,17 @@
           showToast(T(`已切换应用图标：${st.zh}`, `App icon switched to ${st.en}`), 'info');
         }
       })),
-      { id: 'v28-launchpad', icon: ICONS.pullRequest || ICONS.layers, title: T('PR Launchpad 聚合分诊台', 'PR Launchpad & Triage'), sub: T('按可合并、待评审、CI阻塞、待跟进分桶治理 PR', 'Triage open PRs into Mergeable, Needs Review, Blocked, Follow-Up'), run: () => window.GitMapV28Workbench?.openLaunchpadModal() },
-      { id: 'v28-scm11', icon: ICONS.layers, title: T('全景源代码管理视图 (11 分组)', 'Grouped SCM Explorer (11 Sections)'), sub: T('一站浏览更改、分支、远程、贮藏、标签、工作树、贡献者与 PR', 'Unified 11-section Git explorer'), run: () => window.GitMapV28Workbench?.openScmGroupedExplorerModal() },
-      { id: 'v28-guard', icon: ICONS.shield, title: T('提交前安全守卫 & 智能拆分 (Pre-Commit Guard)', 'Pre-Commit Safety Guard & Smart Split'), sub: T('0-100 安全健康评分、密钥/调试残留扫描与原子提交拆分', '0-100 safety score, secret/debug detection & AI commit split'), run: () => window.GitMapV28Workbench?.openPreCommitGuardModal() },
-      { id: 'v28-branch-lifecycle', icon: ICONS.branch, title: T('分支生命周期治理仪表盘', 'Branch Lifecycle Dashboard'), sub: T('检测陈旧/已合并分支并支持一键批量清理', 'Inspect branch age, merged status & batch cleanup'), run: () => window.GitMapV28Workbench?.openBranchDashboardModal() },
-      { id: 'v28-insights', icon: ICONS.chart, title: T('仓库热点文件、知识孤岛与协同变更聚类', 'Repository Insights, Silos & Co-Change Clusters'), sub: T('分析高频修改文件、Bus-Factor 风险与耦合文件对', 'Analyze churn hotspots, bus-factor silos & co-changed files'), run: () => window.GitMapV28Workbench?.openRepoInsightsModal() },
-      { id: 'v28-start-work', icon: ICONS.branch, title: T('从任务单创建工作分支 (Start Work)', 'Start Work from Issue / Ticket'), sub: T('按模板自动生成规范分支名并检出', 'Create & checkout standardized branch from issue ID & title'), run: () => window.GitMapV28Workbench?.openStartWorkModal() },
-      { id: 'v28-auto-rebase', icon: ICONS.merge, title: T('AI 自动变基与置信度门控 (AI Auto-Rebase)', 'AI Auto-Rebase with Confidence Gate'), sub: T('自动解决高置信度冲突，支持一键回滚快照', 'Auto-resolve high-confidence rebase conflicts with 1-click undo'), run: () => window.GitMapV28Workbench?.openAiAutoRebaseModal() },
-      { id: 'v28-explain-regression', icon: ICONS.compass, title: T('AI 回归缺陷根因定位 (Explain Regression)', 'AI Explain Regression Root Cause'), sub: T('分析可疑提交的回归根因与最小修复建议', 'Analyze suspect commit diff for root cause & minimal fix'), run: () => window.GitMapV28Workbench?.openAiExplainRegressionModal() },
-      { id: 'v28-maintenance', icon: ICONS.settings, title: T('仓库健康体检、Commit-Graph 与 SSH 签名验签', 'Repository Health, Commit-Graph & SSH Signers'), sub: T('构建 commit-graph 索引、gc 压缩与配置 allowed_signers', 'Enable commit-graph, run git gc & edit SSH allowed_signers'), run: () => window.GitMapV28Workbench?.openRepoMaintenanceModal() },
-      { id: 'v28-coding-agents', icon: ICONS.terminal, title: T('编程智能体、MCP Server 与 Git Hooks 集成', 'Coding Agents, MCP Server & Git Hooks'), sub: T('为 Claude Code / Codex / Copilot / OpenCode 一键配置 MCP 与 Hook', 'Configure GitMap MCP server & hooks for coding agents'), run: () => window.GitMapV28Workbench?.openCodingAgentsModal() },
-      { id: 'v28-changelog', icon: ICONS.copy, title: T('导出 Markdown 研发周报 / 变更日志', 'Export Markdown Changelog / Weekly Report'), sub: T('按 Conventional Commits 自动分章导出 Markdown', 'Generate grouped Markdown changelog from commit history'), run: () => window.GitMapV28Workbench?.openChangelogExportModal() },
+      { id: 'v28-launchpad', icon: ICONS.pullRequest || ICONS.layers, title: T('PR Launchpad 聚合分诊台', 'PR Launchpad & Triage'), sub: T('按可合并、待评审、CI阻塞、待跟进分桶治理 PR', 'Triage open PRs into Mergeable, Needs Review, Blocked, Follow-Up'), run: () => window.GitNextV28Workbench?.openLaunchpadModal() },
+      { id: 'v28-scm11', icon: ICONS.layers, title: T('全景源代码管理视图 (11 分组)', 'Grouped SCM Explorer (11 Sections)'), sub: T('一站浏览更改、分支、远程、贮藏、标签、工作树、贡献者与 PR', 'Unified 11-section Git explorer'), run: () => window.GitNextV28Workbench?.openScmGroupedExplorerModal() },
+      { id: 'v28-guard', icon: ICONS.shield, title: T('提交前安全守卫 & 智能拆分 (Pre-Commit Guard)', 'Pre-Commit Safety Guard & Smart Split'), sub: T('0-100 安全健康评分、密钥/调试残留扫描与原子提交拆分', '0-100 safety score, secret/debug detection & AI commit split'), run: () => window.GitNextV28Workbench?.openPreCommitGuardModal() },
+      { id: 'v28-branch-lifecycle', icon: ICONS.branch, title: T('分支生命周期治理仪表盘', 'Branch Lifecycle Dashboard'), sub: T('检测陈旧/已合并分支并支持一键批量清理', 'Inspect branch age, merged status & batch cleanup'), run: () => window.GitNextV28Workbench?.openBranchDashboardModal() },
+      { id: 'v28-insights', icon: ICONS.chart, title: T('仓库热点文件、知识孤岛与协同变更聚类', 'Repository Insights, Silos & Co-Change Clusters'), sub: T('分析高频修改文件、Bus-Factor 风险与耦合文件对', 'Analyze churn hotspots, bus-factor silos & co-changed files'), run: () => window.GitNextV28Workbench?.openRepoInsightsModal() },
+      { id: 'v28-start-work', icon: ICONS.branch, title: T('从任务单创建工作分支 (Start Work)', 'Start Work from Issue / Ticket'), sub: T('按模板自动生成规范分支名并检出', 'Create & checkout standardized branch from issue ID & title'), run: () => window.GitNextV28Workbench?.openStartWorkModal() },
+      { id: 'v28-auto-rebase', icon: ICONS.merge, title: T('AI 自动变基与置信度门控 (AI Auto-Rebase)', 'AI Auto-Rebase with Confidence Gate'), sub: T('自动解决高置信度冲突，支持一键回滚快照', 'Auto-resolve high-confidence rebase conflicts with 1-click undo'), run: () => window.GitNextV28Workbench?.openAiAutoRebaseModal() },
+      { id: 'v28-explain-regression', icon: ICONS.compass, title: T('AI 回归缺陷根因定位 (Explain Regression)', 'AI Explain Regression Root Cause'), sub: T('分析可疑提交的回归根因与最小修复建议', 'Analyze suspect commit diff for root cause & minimal fix'), run: () => window.GitNextV28Workbench?.openAiExplainRegressionModal() },
+      { id: 'v28-maintenance', icon: ICONS.settings, title: T('仓库健康体检、Commit-Graph 与 SSH 签名验签', 'Repository Health, Commit-Graph & SSH Signers'), sub: T('构建 commit-graph 索引、gc 压缩与配置 allowed_signers', 'Enable commit-graph, run git gc & edit SSH allowed_signers'), run: () => window.GitNextV28Workbench?.openRepoMaintenanceModal() },
+      { id: 'v28-coding-agents', icon: ICONS.terminal, title: T('编程智能体、MCP Server 与 Git Hooks 集成', 'Coding Agents, MCP Server & Git Hooks'), sub: T('为 Claude Code / Codex / Copilot / OpenCode 一键配置 MCP 与 Hook', 'Configure GitNext MCP server & hooks for coding agents'), run: () => window.GitNextV28Workbench?.openCodingAgentsModal() },
+      { id: 'v28-changelog', icon: ICONS.copy, title: T('导出 Markdown 研发周报 / 变更日志', 'Export Markdown Changelog / Weekly Report'), sub: T('按 Conventional Commits 自动分章导出 Markdown', 'Generate grouped Markdown changelog from commit history'), run: () => window.GitNextV28Workbench?.openChangelogExportModal() },
       { id: 'logs', icon: ICONS.terminal, title: T('查看诊断日志 (Diagnostic Logs)', 'View Diagnostic Logs'), sub: '', run: () => openLogsModal() },
       { id: 'settings', icon: ICONS.settings, title: T('打开全局与 AI 设置', 'Open Settings'), sub: '', kbd: '⌘,', run: () => openAppSettingsModal() }
     ];
@@ -2152,7 +2152,7 @@
     refreshAllStatusesAndContext();
   });
 
-  window.GitMapFeatures = {
+  window.GitNextFeatures = {
     // The one opener of the shared #featureModal: resets icon, badge, subtitle, width and footer,
     // and invalidates earlier modals' async callbacks (public/modules/*.js use it too)
     openFeatureModal,

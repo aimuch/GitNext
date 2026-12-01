@@ -38,7 +38,7 @@ const FILE_ICON_THEME_RETRY_DELAY = 2000;
 const FILE_ICON_THEME_CHANGE_DELAY = 500;
 
 /**
- * Manages the Git Map View.
+ * Manages the GitNext View.
  */
 export class GitGraphView extends Disposable {
 	public static currentPanel: GitGraphView | undefined;
@@ -75,44 +75,44 @@ export class GitGraphView extends Disposable {
 	private readonly cdvTreeCache = new LruCache<string, ReadonlyArray<CommitTreeFileEntry>>(300);
 
 	/**
-	 * If a Git Map View already exists, show and update it. Otherwise, create a Git Map View.
+	 * If a GitNext View already exists, show and update it. Otherwise, create a GitNext View.
 	 * @param extensionPath The absolute file path of the directory containing the extension.
-	 * @param dataSource The Git Map DataSource instance.
-	 * @param extensionState The Git Map ExtensionState instance.
-	 * @param avatarManger The Git Map AvatarManager instance.
-	 * @param repoManager The Git Map RepoManager instance.
-	 * @param logger The Git Map Logger instance.
+	 * @param dataSource The GitNext DataSource instance.
+	 * @param extensionState The GitNext ExtensionState instance.
+	 * @param avatarManger The GitNext AvatarManager instance.
+	 * @param repoManager The GitNext RepoManager instance.
+	 * @param logger The GitNext Logger instance.
 	 * @param loadViewTo What to load the view to.
 	 */
 	public static createOrShow(extensionPath: string, dataSource: DataSource, extensionState: ExtensionState, avatarManager: AvatarManager, repoManager: RepoManager, logger: Logger, loadViewTo: LoadGitGraphViewTo) {
 		const column = vscode.window.activeTextEditor ? vscode.window.activeTextEditor.viewColumn : undefined;
 
 		if (GitGraphView.currentPanel) {
-			// If Git Map panel already exists
+			// If GitNext panel already exists
 			if (GitGraphView.currentPanel.isPanelVisible) {
-				// If the Git Map panel is visible
+				// If the GitNext panel is visible
 				if (loadViewTo !== null) {
 					GitGraphView.currentPanel.respondLoadRepos(repoManager.getRepos(), loadViewTo);
 				}
 			} else {
-				// If the Git Map panel is not visible
+				// If the GitNext panel is not visible
 				GitGraphView.currentPanel.loadViewTo = loadViewTo;
 			}
 			GitGraphView.currentPanel.panel.reveal(column);
 		} else {
-			// If Git Map panel doesn't already exist
+			// If GitNext panel doesn't already exist
 			GitGraphView.currentPanel = new GitGraphView(extensionPath, dataSource, extensionState, avatarManager, repoManager, logger, loadViewTo, column);
 		}
 	}
 
 	/**
-	 * Creates a Git Map View.
+	 * Creates a GitNext View.
 	 * @param extensionPath The absolute file path of the directory containing the extension.
-	 * @param dataSource The Git Map DataSource instance.
-	 * @param extensionState The Git Map ExtensionState instance.
-	 * @param avatarManger The Git Map AvatarManager instance.
-	 * @param repoManager The Git Map RepoManager instance.
-	 * @param logger The Git Map Logger instance.
+	 * @param dataSource The GitNext DataSource instance.
+	 * @param extensionState The GitNext ExtensionState instance.
+	 * @param avatarManger The GitNext AvatarManager instance.
+	 * @param repoManager The GitNext RepoManager instance.
+	 * @param logger The GitNext Logger instance.
 	 * @param loadViewTo What to load the view to.
 	 * @param column The column the view should be loaded in.
 	 */
@@ -130,7 +130,7 @@ export class GitGraphView extends Disposable {
 
 		const config = getConfig();
 		this.retainContextWhenHidden = config.retainContextWhenHidden;
-		this.panel = vscode.window.createWebviewPanel('git-map', 'Git Map', column || vscode.ViewColumn.One, {
+		this.panel = vscode.window.createWebviewPanel('gitnext', 'GitNext', column || vscode.ViewColumn.One, {
 			enableScripts: true,
 			localResourceRoots: this.getLocalResourceRoots(extensionPath),
 			retainContextWhenHidden: config.retainContextWhenHidden
@@ -144,7 +144,7 @@ export class GitGraphView extends Disposable {
 
 
 		this.registerDisposables(
-			// Dispose Git Map View resources when disposed
+			// Dispose GitNext View resources when disposed
 			toDisposable(() => {
 				GitGraphView.currentPanel = undefined;
 				this.cancelExplain();
@@ -159,7 +159,7 @@ export class GitGraphView extends Disposable {
 				if (this.fileIconThemeRetry !== null) clearTimeout(this.fileIconThemeRetry);
 			}),
 
-			// Dispose this Git Map View when the Webview Panel is disposed
+			// Dispose this GitNext View when the Webview Panel is disposed
 			this.panel.onDidDispose(() => this.dispose()),
 
 			// Register a callback that is called when the view is shown or hidden
@@ -202,41 +202,41 @@ export class GitGraphView extends Disposable {
 			// Re-render the view when the appearance of the graph or language is changed; sync AI settings in place so open drawers stay open
 			vscode.workspace.onDidChangeConfiguration((event) => {
 				if (
-					event.affectsConfiguration('git-map.graph.colourPreset') ||
-					event.affectsConfiguration('git-map.graph.colours') ||
-					event.affectsConfiguration('git-map.graph.minimap') ||
-					event.affectsConfiguration('git-map.graph.style') ||
-					event.affectsConfiguration('git-map.graph.density') ||
-					event.affectsConfiguration('git-map.graph.freezeColumnHeaders') ||
-					event.affectsConfiguration('git-map.graph.freezeFooter') ||
-					event.affectsConfiguration('git-map.graph.nodeStyle') ||
-					event.affectsConfiguration('git-map.graph.scrollMarkers') ||
-					event.affectsConfiguration('git-map.graph.showGhostRefsOnRowHover') ||
-					event.affectsConfiguration('git-map.graph.multiselect') ||
-					event.affectsConfiguration('git-map.graph.followTerminal') ||
-					event.affectsConfiguration('git-map.graph.overviewBar') ||
-					event.affectsConfiguration('git-map.graph.maxVisibleRefsPerCommit') ||
-					event.affectsConfiguration('git-map.graph.shortcuts') ||
-					event.affectsConfiguration('git-map.agents') ||
-					event.affectsConfiguration('git-map.autolinks') ||
-					event.affectsConfiguration('git-map.remotes') ||
-					event.affectsConfiguration('git-map.startWork') ||
-					event.affectsConfiguration('git-map.terminalLinks') ||
-					event.affectsConfiguration('git-map.launchpad') ||
-					event.affectsConfiguration('git-map.views') ||
-					event.affectsConfiguration('git-map.blame') ||
-					event.affectsConfiguration('git-map.codeLens') ||
-					event.affectsConfiguration('git-map.hovers') ||
-					event.affectsConfiguration('git-map.changes') ||
-					event.affectsConfiguration('git-map.heatmap') ||
-					event.affectsConfiguration('git-map.mode') ||
-					event.affectsConfiguration('git-map.graph.showUpstreamStatus') ||
-					event.affectsConfiguration('git-map.fileBlame') ||
-					event.affectsConfiguration('git-map.fileChanges') ||
-					event.affectsConfiguration('git-map.fileHeatmap') ||
-					event.affectsConfiguration('git-map.defaultDateStyle') ||
-					event.affectsConfiguration('git-map.modes') ||
-					event.affectsConfiguration('git-map.language')
+					event.affectsConfiguration('gitnext.graph.colourPreset') ||
+					event.affectsConfiguration('gitnext.graph.colours') ||
+					event.affectsConfiguration('gitnext.graph.minimap') ||
+					event.affectsConfiguration('gitnext.graph.style') ||
+					event.affectsConfiguration('gitnext.graph.density') ||
+					event.affectsConfiguration('gitnext.graph.freezeColumnHeaders') ||
+					event.affectsConfiguration('gitnext.graph.freezeFooter') ||
+					event.affectsConfiguration('gitnext.graph.nodeStyle') ||
+					event.affectsConfiguration('gitnext.graph.scrollMarkers') ||
+					event.affectsConfiguration('gitnext.graph.showGhostRefsOnRowHover') ||
+					event.affectsConfiguration('gitnext.graph.multiselect') ||
+					event.affectsConfiguration('gitnext.graph.followTerminal') ||
+					event.affectsConfiguration('gitnext.graph.overviewBar') ||
+					event.affectsConfiguration('gitnext.graph.maxVisibleRefsPerCommit') ||
+					event.affectsConfiguration('gitnext.graph.shortcuts') ||
+					event.affectsConfiguration('gitnext.agents') ||
+					event.affectsConfiguration('gitnext.autolinks') ||
+					event.affectsConfiguration('gitnext.remotes') ||
+					event.affectsConfiguration('gitnext.startWork') ||
+					event.affectsConfiguration('gitnext.terminalLinks') ||
+					event.affectsConfiguration('gitnext.launchpad') ||
+					event.affectsConfiguration('gitnext.views') ||
+					event.affectsConfiguration('gitnext.blame') ||
+					event.affectsConfiguration('gitnext.codeLens') ||
+					event.affectsConfiguration('gitnext.hovers') ||
+					event.affectsConfiguration('gitnext.changes') ||
+					event.affectsConfiguration('gitnext.heatmap') ||
+					event.affectsConfiguration('gitnext.mode') ||
+					event.affectsConfiguration('gitnext.graph.showUpstreamStatus') ||
+					event.affectsConfiguration('gitnext.fileBlame') ||
+					event.affectsConfiguration('gitnext.fileChanges') ||
+					event.affectsConfiguration('gitnext.fileHeatmap') ||
+					event.affectsConfiguration('gitnext.defaultDateStyle') ||
+					event.affectsConfiguration('gitnext.modes') ||
+					event.affectsConfiguration('gitnext.language')
 				) {
 					if (this.panel.visible) {
 						this.needsFullUpdate = false;
@@ -244,13 +244,13 @@ export class GitGraphView extends Disposable {
 					} else {
 						this.needsFullUpdate = true;
 					}
-				} else if (event.affectsConfiguration('git-map.ai')) {
+				} else if (event.affectsConfiguration('gitnext.ai')) {
 					if (this.panel.visible && this.isGraphViewLoaded) {
 						void this.sendAiState();
 					} else {
 						this.needsAiSync = true;
 					}
-				} else if (event.affectsConfiguration('git-map.commitDetailsView.actions') || event.affectsConfiguration('git-map.commitDetailsView.fileView') || event.affectsConfiguration('git-map.commitRow') || event.affectsConfiguration('git-map.diff.hideUnchangedRegions') || event.affectsConfiguration('diffEditor.hideUnchangedRegions.enabled') || event.affectsConfiguration('git-map.integrations.pullRequestStatus.enabled')) {
+				} else if (event.affectsConfiguration('gitnext.commitDetailsView.actions') || event.affectsConfiguration('gitnext.commitDetailsView.fileView') || event.affectsConfiguration('gitnext.commitRow') || event.affectsConfiguration('gitnext.diff.hideUnchangedRegions') || event.affectsConfiguration('diffEditor.hideUnchangedRegions.enabled') || event.affectsConfiguration('gitnext.integrations.pullRequestStatus.enabled')) {
 					if (this.panel.visible && this.isGraphViewLoaded) {
 						this.sendCdvConfig();
 					} else {
@@ -271,7 +271,7 @@ export class GitGraphView extends Disposable {
 				}
 			}),
 
-			// Subscribe to events triggered when a repository is added or deleted from Git Map
+			// Subscribe to events triggered when a repository is added or deleted from GitNext
 			repoManager.onDidChangeRepos((event) => {
 				if (!this.panel.visible) {
 					if (event.loadRepo !== null) this.loadViewTo = { repo: event.loadRepo };
@@ -305,7 +305,7 @@ export class GitGraphView extends Disposable {
 			this.panel
 		);
 
-		// Instantiate a RepoFileWatcher that watches for file changes in the repository currently open in the Git Map View
+		// Instantiate a RepoFileWatcher that watches for file changes in the repository currently open in the GitNext View
 		this.repoFileWatcher = new RepoFileWatcher(logger, (changedPaths) => {
 			if (!this.panel.visible) return;
 			const repo = this.currentRepo;
@@ -322,7 +322,7 @@ export class GitGraphView extends Disposable {
 		// Render the content of the Webview
 		this.update();
 
-		this.logger.log('Created Git Map View' + (loadViewTo !== null ? ' (active repo: ' + loadViewTo.repo + ')' : ''));
+		this.logger.log('Created GitNext View' + (loadViewTo !== null ? ' (active repo: ' + loadViewTo.repo + ')' : ''));
 	}
 
 	private static readonly READ_ONLY_COMMANDS = new Set<string>([
@@ -369,7 +369,7 @@ export class GitGraphView extends Disposable {
 		} catch (error) {
 			// The front-end doesn't receive a response, so the error is shown here (otherwise it would only be an unhandled rejection)
 			const reason = error instanceof Error ? error.message : String(error);
-			this.logger.logError('Unable to process the "' + msg.command + '" message from the Git Map View: ' + reason);
+			this.logger.logError('Unable to process the "' + msg.command + '" message from the GitNext View: ' + reason);
 			showErrorMessage(t('An unexpected error occurred while running the command "{0}".', msg.command) + ' ' + reason);
 		} finally {
 			if (shouldMuteWatcher) this.repoFileWatcher.unmute();
@@ -823,7 +823,7 @@ export class GitGraphView extends Disposable {
 				break;
 			case 'removeFilesFromHistory':
 				// The command asks for confirmation itself (it isn't awaited, as it takes as long as its dialogs are open)
-				vscode.commands.executeCommand('git-map.removeFilesFromHistory', { repo: msg.repo, paths: msg.filePaths }).then(() => { }, () => { });
+				vscode.commands.executeCommand('gitnext.removeFilesFromHistory', { repo: msg.repo, paths: msg.filePaths }).then(() => { }, () => { });
 				break;
 			case 'rescanForRepos':
 				if (!(await this.repoManager.searchWorkspaceForRepos())) {
@@ -1029,7 +1029,7 @@ export class GitGraphView extends Disposable {
 	}
 
 	/**
-	 * Process a message of the features added by Git Map: comparing branches, cleaning up branches, rewriting the latest commits,
+	 * Process a message of the features added by GitNext: comparing branches, cleaning up branches, rewriting the latest commits,
 	 * bisecting, patches, stashing parts of the uncommitted changes, the visual history of a file, and explaining commits.
 	 * @param msg The message that was received.
 	 */
@@ -1243,10 +1243,10 @@ export class GitGraphView extends Disposable {
 				break;
 			}
 			case 'viewVisualFileHistory':
-				vscode.commands.executeCommand('git-map.visualFileHistory', { repo: msg.repo, filePath: msg.filePath, commitHash: msg.commitHash }).then(() => { }, () => { });
+				vscode.commands.executeCommand('gitnext.visualFileHistory', { repo: msg.repo, filePath: msg.filePath, commitHash: msg.commitHash }).then(() => { }, () => { });
 				break;
 			case 'viewFileTimeMachine':
-				vscode.commands.executeCommand('git-map.fileTimeMachine', { repo: msg.repo, filePath: msg.filePath, commitHash: msg.commitHash }).then(() => { }, () => { });
+				vscode.commands.executeCommand('gitnext.fileTimeMachine', { repo: msg.repo, filePath: msg.filePath, commitHash: msg.commitHash }).then(() => { }, () => { });
 				break;
 			case 'loadLanguageModels':
 				await this.sendLanguageModels();
@@ -1261,11 +1261,11 @@ export class GitGraphView extends Disposable {
 			}
 			case 'setAiApiKey':
 				// Ask for the API key (from the Explain tab or Settings), then refresh AI config & models
-				await vscode.commands.executeCommand('git-map.ai.setApiKey');
+				await vscode.commands.executeCommand('gitnext.ai.setApiKey');
 				await this.sendAiState();
 				break;
 			case 'clearAiApiKey':
-				await vscode.commands.executeCommand('git-map.ai.clearApiKey');
+				await vscode.commands.executeCommand('gitnext.ai.clearApiKey');
 				await this.sendAiState();
 				break;
 			case 'cancelExplainCommit':
@@ -1446,7 +1446,7 @@ export class GitGraphView extends Disposable {
 	}
 
 	/**
-	 * Notify any active Git Map View that the Commit Details View action bar or diff mode changed.
+	 * Notify any active GitNext View that the Commit Details View action bar or diff mode changed.
 	 */
 	public static notifyCdvConfigChanged() {
 		const panel = GitGraphView.currentPanel;
@@ -1545,7 +1545,7 @@ export class GitGraphView extends Disposable {
 		const send = (text: string, done: boolean, model: string | null, truncated: boolean, error: ErrorInfo, cancelled?: boolean) => this.sendMessage({ command: 'explainCommit', commitHash: hash, text: text, done: done, model: model, truncated: truncated, error: error, cancelled: cancelled });
 		try {
 			if (!getConfig().explainCommit) {
-				send('', true, null, false, t('Explaining commits is turned off (the "git-map.ai.explainCommit.enabled" setting).'));
+				send('', true, null, false, t('Explaining commits is turned off (the "gitnext.ai.explainCommit.enabled" setting).'));
 				return;
 			}
 			if (typeof expectedEndpoint !== 'undefined') {
@@ -1590,7 +1590,7 @@ export class GitGraphView extends Disposable {
 		const send = (text: string, done: boolean, model: string | null, scope: 'staged' | 'unstaged' | 'none', truncated: boolean, error: ErrorInfo, cancelled?: boolean) => this.sendMessage({ command: 'generateCommitMessage', text: text, done: done, model: model, scope: scope, truncated: truncated, error: error, cancelled: cancelled });
 		try {
 			if (!getConfig().aiCommitMessage) {
-				send('', true, null, 'none', false, t('Generating commit messages with AI is turned off (the "git-map.ai.commitMessage.enabled" setting).'));
+				send('', true, null, 'none', false, t('Generating commit messages with AI is turned off (the "gitnext.ai.commitMessage.enabled" setting).'));
 				return;
 			}
 			if (typeof expectedEndpoint !== 'undefined') {
@@ -1635,15 +1635,15 @@ export class GitGraphView extends Disposable {
 	 */
 	private sendMessage(msg: ResponseMessage) {
 		if (this.isDisposed()) {
-			this.logger.log('The Git Map View has already been disposed, ignored sending "' + msg.command + '" message.');
+			this.logger.log('The GitNext View has already been disposed, ignored sending "' + msg.command + '" message.');
 		} else {
 			this.panel.webview.postMessage(msg).then(
 				() => { },
 				() => {
 					if (this.isDisposed()) {
-						this.logger.log('The Git Map View was disposed while sending "' + msg.command + '" message.');
+						this.logger.log('The GitNext View was disposed while sending "' + msg.command + '" message.');
 					} else {
-						this.logger.logError('Unable to send "' + msg.command + '" message to the Git Map View.');
+						this.logger.logError('Unable to send "' + msg.command + '" message to the GitNext View.');
 					}
 				}
 			);
@@ -1729,7 +1729,7 @@ export class GitGraphView extends Disposable {
 		const hasRemoteRepo = Object.keys(initialState.repos).some((r) => r.startsWith('ssh://'));
 		if (this.dataSource.isGitExecutableUnknown() && !hasRemoteRepo) {
 			body = `<body class="unableToLoad">
-			<h2>${t('Unable to load Git Map')}</h2>
+			<h2>${t('Unable to load GitNext')}</h2>
 			<p class="unableToLoadMessage">${t(UNABLE_TO_FIND_GIT_MSG)}</p>
 			</body>`;
 		} else if (numRepos > 0) {
@@ -1788,7 +1788,7 @@ export class GitGraphView extends Disposable {
 			body = `<body class="unableToLoad gmWelcome"><style>${welcomeCss}</style>
 			<div class="gmCard">
 				<img class="gmLogo" src="/resources/icon.png" alt="" />
-				<h2 data-zh="欢迎使用 GitMap" data-en="Welcome to GitMap">${isZh ? '欢迎使用 GitMap' : 'Welcome to GitMap'}</h2>
+				<h2 data-zh="欢迎使用 GitNext" data-en="Welcome to GitNext">${isZh ? '欢迎使用 GitNext' : 'Welcome to GitNext'}</h2>
 				<p data-zh="添加一个本地 Git 仓库，或连接 SSH 服务器浏览并打开远程仓库，即可查看提交图谱、对比改动并执行 Git 操作。" data-en="Add a local Git repository, or connect to an SSH server to browse and open remote repositories — then explore the commit graph, compare changes and run Git actions.">${isZh ? '添加一个本地 Git 仓库，或连接 SSH 服务器浏览并打开远程仓库，即可查看提交图谱、对比改动并执行 Git 操作。' : 'Add a local Git repository, or connect to an SSH server to browse and open remote repositories — then explore the commit graph, compare changes and run Git actions.'}</p>
 				<div class="gmActions">
 					<button type="button" id="openLocalRepoBtn" class="gmBtn primary">${folderSvg}<span data-zh="添加本地仓库" data-en="Add Local Repository">${isZh ? '添加本地仓库' : 'Add Local Repository'}</span></button>
@@ -1797,7 +1797,7 @@ export class GitGraphView extends Disposable {
 				<div class="gmHint" data-zh="提示：按 ⌘K / Ctrl+K 搜索仓库与服务器" data-en="Tip: press ⌘K / Ctrl+K to search repositories and servers">${isZh ? '提示：按 ⌘K / Ctrl+K 搜索仓库与服务器' : 'Tip: press ⌘K / Ctrl+K to search repositories and servers'}</div>
 			</div>
 				<script nonce="${nonce}" src="/webview-bridge.js"></script>
-				<script nonce="${nonce}">(function(){ var lang = null; try { lang = localStorage.getItem('gitmap.lang'); } catch (e) {} if (lang === 'zh' || lang === 'en') { document.querySelectorAll('[data-zh]').forEach(function(el){ el.textContent = el.getAttribute('data-' + lang); }); } var tgt = window.location.origin || '*'; document.getElementById('openLocalRepoBtn').addEventListener('click', function(){ window.parent.postMessage({ type: 'gitmap-shell-action', action: 'open-local-modal' }, tgt); }); document.getElementById('openRemoteRepoBtn').addEventListener('click', function(){ window.parent.postMessage({ type: 'gitmap-shell-action', action: 'open-ssh-modal' }, tgt); }); })();</script>
+				<script nonce="${nonce}">(function(){ var lang = null; try { lang = localStorage.getItem('gitnext.lang'); } catch (e) {} if (lang === 'zh' || lang === 'en') { document.querySelectorAll('[data-zh]').forEach(function(el){ el.textContent = el.getAttribute('data-' + lang); }); } var tgt = window.location.origin || '*'; document.getElementById('openLocalRepoBtn').addEventListener('click', function(){ window.parent.postMessage({ type: 'gitnext-shell-action', action: 'open-local-modal' }, tgt); }); document.getElementById('openRemoteRepoBtn').addEventListener('click', function(){ window.parent.postMessage({ type: 'gitnext-shell-action', action: 'open-ssh-modal' }, tgt); }); })();</script>
 			</body>`;
 		}
 		this.isGraphViewLoaded = numRepos > 0;
@@ -1811,7 +1811,7 @@ export class GitGraphView extends Disposable {
 				<meta name="viewport" content="width=device-width, initial-scale=1.0">
 				<link rel="stylesheet" type="text/css" href="/webview-theme.css">
 				<link rel="stylesheet" type="text/css" href="/media/out.min.css">
-				<title>GitMap</title>
+				<title>GitNext</title>
 				<style>body{${colorVars}} ${colorParams}</style>
 			</head>
 			${body}

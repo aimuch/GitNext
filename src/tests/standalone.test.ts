@@ -9,7 +9,7 @@ import { WebSocket } from 'ws';
 import { formatRemoteRepoUri, isRemoteRepo, joinRepoPath, parseRemoteRepo } from '../remote/repoTransport';
 import { parseUserSshConfig } from '../remote/sshConfigParser';
 import { readSftpHandleBounded } from '../remote/sshManager';
-import { GitMapServer } from '../server/appServer';
+import { GitNextServer } from '../server/appServer';
 import { __test as launcherTest, buildSshCommandLine } from '../server/launchers';
 import { CommitOrdering, GitFileStatus } from '../types';
 import { FsmTraceRegistry, StateMachine } from '../utils/fsm';
@@ -211,18 +211,18 @@ function startTestSshServer(homeRoot: string, fixedPort: number = 0): Promise<{ 
   });
 }
 
-describe('GitMap Standalone & Remote-SSH Suite', () => {
+describe('GitNext Standalone & Remote-SSH Suite', () => {
   let tmpRoot: string;
   let remoteHome: string;
   let sampleRepoPath: string;
   let sshServer: SshServer | null = null;
   let sshPort = 0;
   let clientKeyPath = '';
-  let appServer: GitMapServer | null = null;
+  let appServer: GitNextServer | null = null;
   let serverUrl = '';
 
   before(async () => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitmap-test-'));
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-test-'));
     remoteHome = path.join(tmpRoot, 'remote-home');
     const projectsDir = path.join(remoteHome, 'projects');
     sampleRepoPath = path.join(projectsDir, 'demo-repo');
@@ -261,7 +261,7 @@ describe('GitMap Standalone & Remote-SSH Suite', () => {
     sshPort = startedSsh.port;
     clientKeyPath = startedSsh.clientKeyPath;
 
-    appServer = new GitMapServer({
+    appServer = new GitNextServer({
       port: 0,
       host: '127.0.0.1',
       dataDir: path.join(tmpRoot, 'app-data')
@@ -331,9 +331,9 @@ describe('GitMap Standalone & Remote-SSH Suite', () => {
     const indexRes = await fetch(serverUrl + '/');
     assert.equal(indexRes.status, 200);
     const indexHtml = await indexRes.text();
-    assert.ok(indexHtml.includes('GitMap'));
+    assert.ok(indexHtml.includes('GitNext'));
 
-    const wvRes = await fetch(serverUrl + '/webview/git-map');
+    const wvRes = await fetch(serverUrl + '/webview/gitnext');
     assert.equal(wvRes.status, 200);
     const wvHtml = await wvRes.text();
     assert.ok(wvHtml.includes('/webview-bridge.js'));
@@ -592,7 +592,7 @@ describe('GitMap Standalone & Remote-SSH Suite', () => {
     // Undo moves the upload into the remote trash; restore moves it back
     await transferManager.undo(up1.id);
     assert.equal(fs.existsSync(path.join(remoteDest, 'site')), false);
-    assert.ok(fs.existsSync(path.join(remoteHome, '.gitmap-trash', up1.id, 'site', 'index.html')));
+    assert.ok(fs.existsSync(path.join(remoteHome, '.gitnext-trash', up1.id, 'site', 'index.html')));
     await transferManager.restore(up1.id);
     assert.ok(fs.existsSync(path.join(remoteDest, 'site', 'index.html')));
 
@@ -602,7 +602,7 @@ describe('GitMap Standalone & Remote-SSH Suite', () => {
     assert.equal((await waitFor(down.id, ['completed', 'failed'])).state, 'completed');
     assert.deepEqual(fs.readFileSync(path.join(localDest, 'site', 'assets', 'data.bin')), Buffer.alloc(300000, 7));
 
-    // Undo a download (moved to GitMap's local trash), then remove the record (empties its trash)
+    // Undo a download (moved to GitNext's local trash), then remove the record (empties its trash)
     await transferManager.undo(down.id);
     assert.equal(fs.existsSync(path.join(localDest, 'site')), false);
     await transferManager.remove(down.id);
@@ -610,7 +610,7 @@ describe('GitMap Standalone & Remote-SSH Suite', () => {
   });
 
   it('enforces launch token / HttpOnly session cookie auth and rejects malformed URLs gracefully', async () => {
-    const authServer = new GitMapServer({
+    const authServer = new GitNextServer({
       port: 0,
       host: '127.0.0.1',
       dataDir: path.join(tmpRoot, 'auth-app-data'),
@@ -638,7 +638,7 @@ describe('GitMap Standalone & Remote-SSH Suite', () => {
       const redirectRes = await fetch(authServer.getAuthUrl(), { redirect: 'manual' });
       assert.equal(redirectRes.status, 302);
       const setCookie = redirectRes.headers.get('set-cookie') || '';
-      assert.match(setCookie, /gitmap_session=/);
+      assert.match(setCookie, /gitnext_session=/);
       assert.match(setCookie, /HttpOnly/i);
       const cookiePair = setCookie.split(';')[0];
 
@@ -695,7 +695,7 @@ describe('GitMap Standalone & Remote-SSH Suite', () => {
     }
   });
 
-  it('stores GitMap-only aliases & tags for SSH hosts without changing their ids', async () => {
+  it('stores GitNext-only aliases & tags for SSH hosts without changing their ids', async () => {
     const { sshManager, normaliseTags } = await import('../remote/sshManager');
     assert.deepEqual(normaliseTags(' prod, #GPU，prod  上海 '), ['prod', 'GPU', '上海']);
     await sshManager.saveHost({ id: 'meta-ssh', name: 'meta-ssh', host: '127.0.0.1', port: sshPort, user: 'gituser' });
@@ -921,7 +921,7 @@ describe('GitMap Standalone & Remote-SSH Suite', () => {
       const fsmJsRes = await fetch(serverUrl + '/fsm.js');
       assert.equal(fsmJsRes.status, 200);
       const fsmJs = await fsmJsRes.text();
-      assert.ok(fsmJs.includes('window.GitMapFsm'));
+      assert.ok(fsmJs.includes('window.GitNextFsm'));
     } finally {
       ws.close();
     }

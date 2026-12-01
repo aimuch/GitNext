@@ -5,7 +5,7 @@ import { GitFeatures, isUnsafeRefName } from '../gitFeatures';
 import { runGit } from '../historyRewrite';
 
 /**
- * Standalone equivalents of features added in vscode-git-map 2.9.0 that VS Code implements with its own UI:
+ * Standalone equivalents of features added in vscode-gitnext 2.9.0 that VS Code implements with its own UI:
  * Explain Changes with AI, the Inspect view (the commit of a line, or any commit), and the Files Treemap.
  */
 
@@ -270,7 +270,7 @@ export class InsightsV29Service {
 }
 
 /**
- * The instructions given to the language model to explain a set of changes (as in vscode-git-map 2.9.0).
+ * The instructions given to the language model to explain a set of changes (as in vscode-gitnext 2.9.0).
  */
 export function buildAiExplainChangesPrompt(scope: ExplainChangesScope, label: string, commitsText: string, diffText: string, lang: 'zh' | 'en'): string {
   const what = scope === 'uncommitted' ? 'the uncommitted (working) changes of a repository'

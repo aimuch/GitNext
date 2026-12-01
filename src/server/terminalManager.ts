@@ -73,7 +73,7 @@ function resolveDefaultLocalShell(explicitShellPath?: string | null): string {
   if (explicitShellPath && explicitShellPath.trim() && fs.existsSync(explicitShellPath.trim())) {
     return explicitShellPath.trim();
   }
-  const configured = vscode.workspace.getConfiguration('git-map').get<string>('integratedTerminalShell', '');
+  const configured = vscode.workspace.getConfiguration('gitnext').get<string>('integratedTerminalShell', '');
   if (configured && configured.trim() && fs.existsSync(configured.trim())) {
     return configured.trim();
   }

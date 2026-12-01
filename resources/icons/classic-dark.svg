@@ -2,26 +2,28 @@
   
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1e2636"/>
-      <stop offset="100%" stop-color="#0e131c"/>
+      <stop offset="0%" stop-color="#1d2433"/>
+      <stop offset="100%" stop-color="#0c1018"/>
     </linearGradient>
     <linearGradient id="topSheen" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.22"/>
-      <stop offset="45%" stop-color="#93c5fd" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#a5b4fc" stop-opacity="0.22"/>
+      <stop offset="45%" stop-color="#a5b4fc" stop-opacity="0"/>
     </linearGradient>
     <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
       <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.22"/>
     </filter>
   </defs>
-  <rect x="56" y="56" width="912" height="912" rx="206" ry="206" fill="url(#bgGrad)" stroke="#31405a" stroke-width="14"/>
+  <rect x="56" y="56" width="912" height="912" rx="206" ry="206" fill="url(#bgGrad)" stroke="#2f3b52" stroke-width="14"/>
   <rect x="63" y="63" width="898" height="898" rx="199" ry="199" fill="url(#topSheen)" pointer-events="none"/>
+  <g filter="url(#softShadow)" fill="none" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="330" y1="724" x2="330" y2="300" stroke="#58a6ff"/>
+    <path d="M 330 300 C 330 520, 694 504, 694 724" stroke="#a78bfa"/>
+    <line x1="694" y1="724" x2="694" y2="232" stroke="#3fb950"/>
+    <path d="M 602 316 L 694 220 L 786 316" stroke="#3fb950"/>
+  </g>
   <g filter="url(#softShadow)">
-    <line x1="304" y1="196" x2="304" y2="828" stroke="#8b949e" stroke-width="58" stroke-linecap="round"/>
-    <line x1="304" y1="500" x2="304" y2="828" stroke="#58a6ff" stroke-width="58" stroke-linecap="round"/>
-    <line x1="512" y1="260" x2="512" y2="828" stroke="#f778ba" stroke-width="58" stroke-linecap="round"/>
-    <path d="M 304 500 C 304 640, 720 572, 720 732" fill="none" stroke="#3fb950" stroke-width="58" stroke-linecap="round"/>
-    <circle cx="304" cy="500" r="78" fill="#111827" stroke="#58a6ff" stroke-width="44"/>
-    <circle cx="512" cy="268" r="78" fill="#111827" stroke="#f778ba" stroke-width="44"/>
-    <circle cx="720" cy="732" r="78" fill="#111827" stroke="#3fb950" stroke-width="44"/>
+    <circle cx="330" cy="724" r="70" fill="#111827" stroke="#58a6ff" stroke-width="42"/>
+    <circle cx="330" cy="300" r="78" fill="#111827" stroke="#a78bfa" stroke-width="44"/>
+    <circle cx="694" cy="724" r="70" fill="#111827" stroke="#3fb950" stroke-width="42"/>
   </g>
 </svg>

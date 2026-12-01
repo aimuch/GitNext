@@ -60,7 +60,7 @@ export class FileTimeMachine extends Disposable {
 		this.gitFeatures = new GitFeatures(dataSource);
 		FileTimeMachine.instance = this;
 		this.registerDisposables(
-			vscode.commands.registerCommand('git-map.fileTimeMachine', (arg: unknown) => this.show(arg)),
+			vscode.commands.registerCommand('gitnext.fileTimeMachine', (arg: unknown) => this.show(arg)),
 			{
 				dispose: () => {
 					if (this.panel !== null) this.panel.dispose();
@@ -99,7 +99,7 @@ export class FileTimeMachine extends Disposable {
 			if (arg.scheme === 'file') {
 				const found = await this.repoManager.getRepoAndPathOfFile(getPathFromUri(arg));
 				if (found === null) {
-					showErrorMessage(t('Unable to open File Time Machine: {0}', t('The file {0} isn\'t in a repository known by Git Map.', getPathFromUri(arg))));
+					showErrorMessage(t('Unable to open File Time Machine: {0}', t('The file {0} isn\'t in a repository known by GitNext.', getPathFromUri(arg))));
 					return null;
 				}
 				return { repo: found.repo, path: found.path, focusCommit: null };
@@ -174,7 +174,7 @@ export class FileTimeMachine extends Disposable {
 		const title = t('Time Machine: {0}', baseName);
 		if (this.panel === null) {
 			this.panel = vscode.window.createWebviewPanel(
-				'git-map.fileTimeMachine',
+				'gitnext.fileTimeMachine',
 				title,
 				getConfig().openNewTabEditorGroup,
 				{ enableScripts: true, localResourceRoots: [], retainContextWhenHidden: true }
@@ -325,7 +325,7 @@ export class FileTimeMachine extends Disposable {
 		}
 
 		if (message.command === 'visualFileHistory') {
-			await vscode.commands.executeCommand('git-map.visualFileHistory', { repo: shown.repo, filePath: shown.filePath });
+			await vscode.commands.executeCommand('gitnext.visualFileHistory', { repo: shown.repo, filePath: shown.filePath });
 			return;
 		}
 
@@ -359,7 +359,7 @@ export class FileTimeMachine extends Disposable {
 				break;
 			case 'viewCommit':
 				if (entry.hash !== UNCOMMITTED) {
-					await vscode.commands.executeCommand('git-map.viewCommitInGitMap', shown.repo, entry.hash);
+					await vscode.commands.executeCommand('gitnext.viewCommitInGitNext', shown.repo, entry.hash);
 				}
 				break;
 			case 'restoreRevision':
@@ -463,7 +463,7 @@ export function getFileTimeMachineHtml(
 		older: t('Older Revision (Down Arrow)'),
 		openChanges: t('Open Diff in Editor'),
 		openFile: t('Open File at this Revision'),
-		viewCommit: t('View Commit in Git Map'),
+		viewCommit: t('View Commit in GitNext'),
 		scatterChart: t('Visual File History'),
 		renamedFrom: t('Renamed from {0}'),
 		loading: t('Loading revision…'),

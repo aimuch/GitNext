@@ -403,7 +403,7 @@ export class HistoryRewriter {
 		try {
 			if (remote !== null) {
 				const bundleBytes = await fs.promises.readFile(bundlePath);
-				remoteTmpDir = await sshManager.createRemoteTempDir(remote.hostId, 'git-map-bundle-', { 'backup.bundle': bundleBytes });
+				remoteTmpDir = await sshManager.createRemoteTempDir(remote.hostId, 'gitnext-bundle-', { 'backup.bundle': bundleBytes });
 				fetchSource = remoteTmpDir + '/backup.bundle';
 			}
 			const fetch = await this.run(repo, ['fetch', '--force', '--update-head-ok', '--no-tags', fetchSource, '+refs/heads/*:refs/heads/*', '+refs/tags/*:refs/tags/*']);

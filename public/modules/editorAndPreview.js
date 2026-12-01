@@ -1,4 +1,4 @@
-/* GitMap Upgraded Code Editor & Rich Inline Previewers */
+/* GitNext Upgraded Code Editor & Rich Inline Previewers */
 (function () {
   'use strict';
 
@@ -123,7 +123,7 @@
     const parent = textarea.parentElement;
     if (!parent) return null;
 
-    const lang = window.GitMapSyntax ? window.GitMapSyntax.languageForPath(filePath) : null;
+    const lang = window.GitNextSyntax ? window.GitNextSyntax.languageForPath(filePath) : null;
 
     const shell = document.createElement('div');
     shell.className = 'gm-editor-shell';
@@ -650,11 +650,11 @@
   }
 
   function renderMarkdownPreview(container, content, rawMeta, onOpenRelativeFile) {
-    const zh = !(window.GitMapApp && window.GitMapApp.state && window.GitMapApp.state.lang === 'en');
+    const zh = !(window.GitNextApp && window.GitNextApp.state && window.GitNextApp.state.lang === 'en');
     const headings = [];
     const html = renderMarkdownHtml(content, rawMeta, headings);
     let outlineOpen = headings.length >= 2 && container.clientWidth >= 820;
-    let fluidWidth = localStorage.getItem('gitmap.md.fluid') === '1';
+    let fluidWidth = localStorage.getItem('gitnext.md.fluid') === '1';
 
     const shell = document.createElement('div');
     shell.className = 'gm-md-shell';
@@ -693,7 +693,7 @@
     });
     widthBtn?.addEventListener('click', () => {
       fluidWidth = !fluidWidth;
-      localStorage.setItem('gitmap.md.fluid', fluidWidth ? '1' : '0');
+      localStorage.setItem('gitnext.md.fluid', fluidWidth ? '1' : '0');
       mdBody?.classList.toggle('is-fluid', fluidWidth);
       widthBtn.classList.toggle('primary', fluidWidth);
       widthBtn.textContent = fluidWidth ? (zh ? '宽度：铺满' : 'Width: Full') : (zh ? '宽度：阅读' : 'Width: Reading');
@@ -889,7 +889,7 @@
 
   function renderSpreadsheetInto(container, allRows, opts) {
     const cfg = opts || {};
-    const zh = !(window.GitMapApp && window.GitMapApp.state && window.GitMapApp.state.lang === 'en');
+    const zh = !(window.GitNextApp && window.GitNextApp.state && window.GitNextApp.state.lang === 'en');
     let useFirstRowHeader = cfg.useFirstRowHeader !== false && allRows.length > 0;
     let sortCol = -1;
     let sortAsc = true;
@@ -1185,7 +1185,7 @@
         ? JSON.stringify(selectedCell.parsedJson, null, 2)
         : selectedCell.val;
       navigator.clipboard?.writeText(toCopy).catch(() => {});
-      window.GitMapApp?.showToast?.((zh ? '已复制单元格 ' : 'Copied cell ') + selectedCell.ref, 'status');
+      window.GitNextApp?.showToast?.((zh ? '已复制单元格 ' : 'Copied cell ') + selectedCell.ref, 'status');
     });
 
     draw();
@@ -1402,7 +1402,7 @@
   }
 
   function renderJsonlPreview(container, filePath, content) {
-    const zh = !(window.GitMapApp && window.GitMapApp.state && window.GitMapApp.state.lang === 'en');
+    const zh = !(window.GitNextApp && window.GitNextApp.state && window.GitNextApp.state.lang === 'en');
     const rawLines = String(content || '').replace(/\r\n/g, '\n').split('\n');
     const records = [];
     let errorCount = 0;
@@ -1614,7 +1614,7 @@
         if (!rec) return;
         const text = rec.error ? rec.raw : JSON.stringify(rec.value, null, 2);
         navigator.clipboard?.writeText(text).catch(() => {});
-        window.GitMapApp?.showToast?.((zh ? '已复制第 ' : 'Copied line #') + rec.lineNo + (zh ? ' 行 JSON' : ''), 'status');
+        window.GitNextApp?.showToast?.((zh ? '已复制第 ' : 'Copied line #') + rec.lineNo + (zh ? ' 行 JSON' : ''), 'status');
         return;
       }
       const unpackBtn = e.target.closest('.gm-jsonl-unpack');
@@ -1655,7 +1655,7 @@
 
   /* ── 5. Office & Archive Previews (Excel / Word / PowerPoint / ZIP Archives, race-safe) ── */
   function renderExcelWorkbook(container, filePath, meta) {
-    const app = window.GitMapApp;
+    const app = window.GitNextApp;
     const zh = !(app && app.state && app.state.lang === 'en');
     const reqSeq = beginAsyncPreview(container);
     container.innerHTML = `<div class="browser-empty-state"><span class="fb-spinner"></span>${escapeHtml(zh ? '正在解析工作簿…' : 'Parsing workbook…')}</div>`;
@@ -1710,7 +1710,7 @@
   }
 
   function renderDocxPreview(container, filePath, meta) {
-    const app = window.GitMapApp;
+    const app = window.GitNextApp;
     const zh = !(app && app.state && app.state.lang === 'en');
     const reqSeq = beginAsyncPreview(container);
     container.innerHTML = `<div class="browser-empty-state"><span class="fb-spinner"></span>${escapeHtml(zh ? '正在解析 Word 文档…' : 'Parsing Word document…')}</div>`;
@@ -1746,7 +1746,7 @@
           : `<p>${escapeHtml(b.text).replace(/\n/g, '<br/>')}</p>`;
       }).join('\n');
       const note = preview.truncated ? `<div class="gm-docx-note">${escapeHtml(zh ? '（文档较长，仅展示前 1200 个内容块）' : '(Document truncated to first 1200 blocks)')}</div>` : '';
-      let fluidWidth = localStorage.getItem('gitmap.md.fluid') === '1';
+      let fluidWidth = localStorage.getItem('gitnext.md.fluid') === '1';
 
       const shell = document.createElement('div');
       shell.className = 'gm-md-shell';
@@ -1773,7 +1773,7 @@
       });
       widthBtn?.addEventListener('click', () => {
         fluidWidth = !fluidWidth;
-        localStorage.setItem('gitmap.md.fluid', fluidWidth ? '1' : '0');
+        localStorage.setItem('gitnext.md.fluid', fluidWidth ? '1' : '0');
         bodyEl?.classList.toggle('is-fluid', fluidWidth);
         widthBtn.classList.toggle('primary', fluidWidth);
         widthBtn.textContent = fluidWidth ? (zh ? '宽度：铺满' : 'Width: Full') : (zh ? '宽度：阅读' : 'Width: Reading');
@@ -1801,7 +1801,7 @@
   }
 
   function renderPptxPreview(container, filePath, meta) {
-    const app = window.GitMapApp;
+    const app = window.GitNextApp;
     const zh = !(app && app.state && app.state.lang === 'en');
     const reqSeq = beginAsyncPreview(container);
     container.innerHTML = `<div class="browser-empty-state"><span class="fb-spinner"></span>${escapeHtml(zh ? '正在解析 PowerPoint 演示文稿…' : 'Parsing PowerPoint deck…')}</div>`;
@@ -1888,7 +1888,7 @@
   }
 
   function renderArchivePreview(container, filePath, meta) {
-    const app = window.GitMapApp;
+    const app = window.GitNextApp;
     const zh = !(app && app.state && app.state.lang === 'en');
     const reqSeq = beginAsyncPreview(container);
     container.innerHTML = `<div class="browser-empty-state"><span class="fb-spinner"></span>${escapeHtml(zh ? '正在读取压缩包目录…' : 'Reading archive directory…')}</div>`;
@@ -1934,7 +1934,7 @@
   }
 
   function renderImagePreview(container, filePath, url) {
-    const zh = !(window.GitMapApp && window.GitMapApp.state && window.GitMapApp.state.lang === 'en');
+    const zh = !(window.GitNextApp && window.GitNextApp.state && window.GitNextApp.state.lang === 'en');
     let zoomMode = 'fit'; // 'fit' | number (scale %)
     let bgMode = 'checker'; // 'checker' | 'dark' | 'light'
     const wrap = document.createElement('div');
@@ -2133,7 +2133,7 @@
       return true;
     }
     if (kind === 'rebase-todo') {
-      const zh = window.GitMapApp?.state?.lang === 'zh';
+      const zh = window.GitNextApp?.state?.lang === 'zh';
       const SHORT_MAP = { p: 'pick', pick: 'pick', r: 'reword', reword: 'reword', e: 'edit', edit: 'edit', s: 'squash', squash: 'squash', f: 'fixup', fixup: 'fixup', d: 'drop', drop: 'drop' };
       const CMD_MAP = { x: 'exec', exec: 'exec', b: 'break', break: 'break', l: 'label', label: 'label', t: 'reset', reset: 'reset', m: 'merge', merge: 'merge', u: 'update-ref', 'update-ref': 'update-ref' };
       const entries = String(content || '').split(/\r?\n/).map((rawLine) => {
@@ -2240,7 +2240,7 @@
           renderTodo();
         });
         container.querySelector('.act-rt-save')?.addEventListener('click', async () => {
-          const app = window.GitMapApp;
+          const app = window.GitNextApp;
           if (!app) return;
           try {
             const nextText = serialize();
@@ -2272,7 +2272,7 @@
     return false;
   }
 
-  window.GitMapEditorPreview = {
+  window.GitNextEditorPreview = {
     getPreviewKind,
     isBinaryPreviewKind,
     shouldDefaultRichPreview,

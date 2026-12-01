@@ -18,7 +18,7 @@ const ROW_ACTIONS_GHOST_GAP = 10;
 /**
  * Implements the buttons of the most common actions on a commit, shown on its row while the mouse is over it (as in GitLens), and a
  * button that opens the rest of the commit's actions. Which actions are buttons (and in which order), and whether they're next to the
- * pointer or at the end of the Description column / row, are set with "Customize Row Hover Buttons…" (the `git-map.commitRow.*`
+ * pointer or at the end of the Description column / row, are set with "Customize Row Hover Buttons…" (the `gitnext.commitRow.*`
  * Extension Settings). They float over the table (so narrow columns never clip them), and run the same actions as the commit's context
  * menu (and are hidden when the context menu doesn't show them).
  */
@@ -32,7 +32,7 @@ class RowActions {
 
 	/**
 	 * Construct a new RowActions instance.
-	 * @param view The Git Map View.
+	 * @param view The GitNext View.
 	 */
 	constructor(view: GitGraphView) {
 		this.view = view;

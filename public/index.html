@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GitMap</title>
+  <title>GitNext</title>
   <link id="appFavicon" rel="icon" type="image/png" href="/resources/icons/classic-dark.png" />
   <link rel="stylesheet" href="/webview-theme.css" />
   <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
@@ -20,8 +20,8 @@
           <span class="icon-slot" data-icon="sidebar"></span>
         </button>
         <div class="brand" id="brandLogoBtn" title="点击切换应用图标 / Click to switch app icon">
-          <img id="brandIconImg" src="/resources/icons/classic-dark.svg" alt="GitMap" class="brand-icon" />
-          <span class="brand-name">GitMap</span>
+          <img id="brandIconImg" src="/resources/icons/classic-dark.svg" alt="GitNext" class="brand-icon" />
+          <span class="brand-name">GitNext</span>
         </div>
         <div id="activeRepoBadge" class="repo-location-pill hidden" title="Click to copy repository path"></div>
         <div id="worktreeScopeAnchor" class="wt-scope-anchor hidden">
@@ -142,17 +142,17 @@
 
         <div id="tabPanels">
           <div id="coreSplitStage" class="core-split-stage mode-tabs active">
-            <!-- Permanent Git Map Graph Panel -->
+            <!-- Permanent GitNext Graph Panel -->
             <div id="panel-graph" class="tab-panel core-pane active" data-tab-id="graph">
               <div class="split-pane-header" draggable="true" data-pane-tab="graph" title="可拖拽或右键切换分栏位置 / Drag or right-click to move pane">
                 <span class="split-pane-pos-badge"></span>
                 <span class="icon-slot" data-icon="branch"></span>
-                <span data-i18n="commitHistoryPane">提交历史 (Git Map)</span>
+                <span data-i18n="commitHistoryPane">提交历史 (GitNext)</span>
                 <span class="split-pane-spacer"></span>
                 <button type="button" class="mini-icon-btn act-swap-panes" title="调换两栏位置 / Swap Panes"><span class="icon-slot" data-icon="swapPanes"></span></button>
                 <button type="button" class="mini-icon-btn act-max-pane" data-tab="graph" title="单栏全屏显示提交历史 / Maximize Commit History"><span class="icon-slot" data-icon="layoutTabs"></span></button>
               </div>
-              <iframe id="gitMapFrame" src="/webview/git-map" title="Git Map Graph"></iframe>
+              <iframe id="gitNextFrame" src="/webview/gitnext" title="GitNext Graph"></iframe>
             </div>
 
             <div id="workspaceSplitResizer" class="ws-split-resizer" title="拖拽调整分栏大小，双击恢复 50:50 / Drag to resize, double-click to reset 50:50"></div>
@@ -619,7 +619,7 @@
   <div id="clientDialogModal" class="modal-backdrop hidden" style="z-index: 880;">
     <div class="modal-window modal-sm" role="dialog" aria-modal="true" aria-labelledby="clientDialogTitle">
       <div class="modal-header">
-        <h3 id="clientDialogTitle">GitMap</h3>
+        <h3 id="clientDialogTitle">GitNext</h3>
         <button id="clientDialogCloseBtn" class="icon-btn" aria-label="Close"><span class="icon-slot" data-icon="close"></span></button>
       </div>
       <div id="clientDialogBody" class="prompt-body"></div>
@@ -631,7 +631,7 @@
   <div id="promptModal" class="modal-backdrop hidden" style="z-index: 920;">
     <div class="modal-window modal-sm" role="dialog" aria-modal="true" aria-labelledby="promptTitle">
       <div class="modal-header">
-        <h3 id="promptTitle">GitMap</h3>
+        <h3 id="promptTitle">GitNext</h3>
         <button id="promptCloseBtn" class="icon-btn" aria-label="Close"><span class="icon-slot" data-icon="close"></span></button>
       </div>
       <div id="promptBody" class="prompt-body"></div>
@@ -645,7 +645,7 @@
       <div class="modal-header">
         <div class="modal-title-group">
           <span id="featureModalIcon" class="icon-slot"></span>
-          <h3 id="featureModalTitle">GitMap</h3>
+          <h3 id="featureModalTitle">GitNext</h3>
           <span id="featureModalBadge" class="branch-pill hidden"></span>
           <span id="featureModalSubtitle" class="feature-modal-subtitle hidden"></span>
         </div>

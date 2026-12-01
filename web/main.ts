@@ -18,7 +18,7 @@ interface RowRenderContext {
 }
 
 /**
- * Implements the Git Map View. Its parts are implemented in their own files: the context menus & actions (ViewActions), the columns of
+ * Implements the GitNext View. Its parts are implemented in their own files: the context menus & actions (ViewActions), the columns of
  * the commits (TableColumns), the list of stashes (StashList), the files in the Commit Details View (CdvFileView), and the processing
  * of the messages from the extension (responses.ts). The public members of the view are the state those parts use.
  */
@@ -419,7 +419,7 @@ class GitGraphView {
 		});
 
 		// Back from a diff or file preview tab: return focus & highlight the opened file row (supports both All Files and Changed Files tabs)
-		window.addEventListener('gitmap-reveal-last-viewed', (ev: Event) => {
+		window.addEventListener('gitnext-reveal-last-viewed', (ev: Event) => {
 			const detail = (<CustomEvent<{ filePath?: string }>>ev).detail;
 			const targetPath = detail && typeof detail.filePath === 'string' ? detail.filePath : '';
 
@@ -514,25 +514,25 @@ class GitGraphView {
 			}
 			scrollAndFlash(marker);
 		});
-		window.addEventListener('gitmap-filter-by-file', (ev: Event) => {
+		window.addEventListener('gitnext-filter-by-file', (ev: Event) => {
 			const detail = (<CustomEvent<{ filePath?: string }>>ev).detail;
 			if (detail && detail.filePath) {
 				const fp = String(detail.filePath).replace(/^\/+/, '');
 				if (fp) this.findWidget.setQuery('file:' + fp);
 			}
 		});
-		window.addEventListener('gitmap-icon-style', (ev: Event) => {
+		window.addEventListener('gitnext-icon-style', (ev: Event) => {
 			const detail = (<CustomEvent<{ style?: string }>>ev).detail;
 			const style = detail && typeof detail.style === 'string' ? detail.style : 'monochrome';
 			applyIconColorStyle(style);
 			this.settingsWidget.syncIconColorStyle(style);
 		});
-		window.addEventListener('gitmap-open-settings', (ev: Event) => {
+		window.addEventListener('gitnext-open-settings', (ev: Event) => {
 			const detail = (<CustomEvent<{ category?: string }>>ev).detail;
 			const category = detail && typeof detail.category === 'string' ? detail.category : '';
 			this.settingsWidget.openCategory(this.currentRepo, category);
 		});
-		window.addEventListener('gitmap-open-cdv-actions', (ev: Event) => {
+		window.addEventListener('gitnext-open-cdv-actions', (ev: Event) => {
 			const detail = (<CustomEvent<{ mode?: string }>>ev).detail;
 			const mode = detail && detail.mode === 'row' ? 'row' : 'cdv';
 			this.openCdvActionsCustomizer(mode);
@@ -565,7 +565,7 @@ class GitGraphView {
 				this.loadViewTo = loadViewTo;
 			} else {
 				this.loadViewTo = null;
-				showErrorMessage(t('Unable to load the Git Map View for the repository "{0}". It is not currently included in Git Map.', loadViewTo.repo));
+				showErrorMessage(t('Unable to load the GitNext View for the repository "{0}". It is not currently included in GitNext.', loadViewTo.repo));
 			}
 		} else {
 			this.loadViewTo = null;
@@ -3611,7 +3611,7 @@ class GitGraphView {
 				browseTreeBtn.addEventListener('click', () => {
 					if (this.expandedCommit === null || this.expandedCommit.commitHash === UNCOMMITTED) return;
 					window.parent.postMessage({
-						type: 'gitmap-shell-action',
+						type: 'gitnext-shell-action',
 						action: 'browse-commit-files',
 						commitHash: this.expandedCommit.commitHash
 					}, window.location.origin || '*');
@@ -4151,7 +4151,7 @@ class GitGraphView {
 		document.getElementById('cdvAllFilesOpenFull')?.addEventListener('click', () => {
 			if (this.expandedCommit === null) return;
 			window.parent.postMessage({
-				type: 'gitmap-shell-action',
+				type: 'gitnext-shell-action',
 				action: 'browse-commit-files',
 				commitHash: this.expandedCommit.commitHash
 			}, window.location.origin || '*');

@@ -8,7 +8,7 @@ import { GitFeatures, isUnsafeRefName } from '../gitFeatures';
 import { GitProcessRunner } from '../historyRewrite';
 import { buildAiExplainChangesPrompt, InsightsV29Service } from '../server/insightsV29Service';
 
-// Features ported from vscode-git-map 2.9.0, exercised against real (local) Git repositories
+// Features ported from vscode-gitnext 2.9.0, exercised against real (local) Git repositories
 describe('Ported v2.9 Features', () => {
   let tmp: string;
   let repo: string;
@@ -28,7 +28,7 @@ describe('Ported v2.9 Features', () => {
   };
 
   before(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gitmap-v29-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-v29-'));
     repo = path.join(tmp, 'repo');
     fs.mkdirSync(repo);
     git('init', '-q', '-b', 'main');
@@ -88,7 +88,7 @@ describe('Ported v2.9 Features', () => {
     status = await features.getMergeTargetStatus(repo, 'feature/open');
     assert.equal(status.status?.target, 'feature/rebased');
     assert.equal(status.status?.chosen, true);
-    assert.equal(git('config', '--get', 'branch.feature/open.gitMapMergeTarget'), 'feature/rebased');
+    assert.equal(git('config', '--get', 'branch.feature/open.gitNextMergeTarget'), 'feature/rebased');
 
     assert.equal(await features.setMergeTarget(repo, 'feature/open', null), null);
     assert.equal((await features.getMergeTarget(repo, 'feature/open')).target, 'main');
@@ -193,16 +193,16 @@ describe('Ported v2.9 Features', () => {
     assert.equal(getConfig().commitDetailsView.fileTreeDefaultExpanded, true);
     assert.equal(getConfig().commitDetailsView.statGuides, true);
 
-    const cfgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitmap-cfg-'));
+    const cfgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-cfg-'));
     try {
       initStandaloneConfig(cfgDir);
-      await updateStandaloneSetting('git-map.commitDetailsView.fileView.fileTree.defaultState', 'collapsed');
-      await updateStandaloneSetting('git-map.commitDetailsView.fileView.statGuides', false);
+      await updateStandaloneSetting('gitnext.commitDetailsView.fileView.fileTree.defaultState', 'collapsed');
+      await updateStandaloneSetting('gitnext.commitDetailsView.fileView.statGuides', false);
       assert.equal(getConfig().commitDetailsView.fileTreeDefaultExpanded, false);
       assert.equal(getConfig().commitDetailsView.statGuides, false);
 
-      await updateStandaloneSetting('git-map.commitDetailsView.fileView.fileTree.defaultState', 'expanded');
-      await updateStandaloneSetting('git-map.commitDetailsView.fileView.statGuides', true);
+      await updateStandaloneSetting('gitnext.commitDetailsView.fileView.fileTree.defaultState', 'expanded');
+      await updateStandaloneSetting('gitnext.commitDetailsView.fileView.statGuides', true);
       assert.equal(getConfig().commitDetailsView.fileTreeDefaultExpanded, true);
       assert.equal(getConfig().commitDetailsView.statGuides, true);
     } finally {
@@ -211,12 +211,12 @@ describe('Ported v2.9 Features', () => {
 
     const rootDir = path.resolve(__dirname, '..', '..');
     const schema = JSON.parse(fs.readFileSync(path.join(rootDir, 'resources', 'settings-schema.json'), 'utf8'));
-    assert.equal(schema.source, 'vscode-git-map 2.9.8');
-    assert.equal(schema.properties['git-map.ui.iconColorStyle']?.default, 'monochrome');
-    assert.deepEqual(schema.properties['git-map.ui.iconColorStyle']?.enum, ['monochrome', 'colorful']);
-    assert.equal(schema.properties['git-map.commitDetailsView.fileView.fileTree.defaultState']?.default, 'expanded');
-    assert.deepEqual(schema.properties['git-map.commitDetailsView.fileView.fileTree.defaultState']?.enum, ['expanded', 'collapsed']);
-    assert.equal(schema.properties['git-map.commitDetailsView.fileView.statGuides']?.default, true);
+    assert.equal(schema.source, 'vscode-gitnext 2.9.8');
+    assert.equal(schema.properties['gitnext.ui.iconColorStyle']?.default, 'monochrome');
+    assert.deepEqual(schema.properties['gitnext.ui.iconColorStyle']?.enum, ['monochrome', 'colorful']);
+    assert.equal(schema.properties['gitnext.commitDetailsView.fileView.fileTree.defaultState']?.default, 'expanded');
+    assert.deepEqual(schema.properties['gitnext.commitDetailsView.fileView.fileTree.defaultState']?.enum, ['expanded', 'collapsed']);
+    assert.equal(schema.properties['gitnext.commitDetailsView.fileView.statGuides']?.default, true);
 
     const zhBundle = JSON.parse(fs.readFileSync(path.join(rootDir, 'l10n', 'bundle.l10n.zh-cn.json'), 'utf8'));
     assert.equal(zhBundle['Icon colour style'], '图标配色风格');
@@ -267,8 +267,8 @@ describe('Ported v2.9 Features', () => {
     }
 
     const appJs = fs.readFileSync(path.join(rootDir, 'public', 'app.js'), 'utf8');
-    assert.ok(appJs.includes("'git-map.commitRow.actionsPosition'"));
-    assert.ok(appJs.includes("'git-map.commitDetailsView.fileView.statGuides'"));
+    assert.ok(appJs.includes("'gitnext.commitRow.actionsPosition'"));
+    assert.ok(appJs.includes("'gitnext.commitDetailsView.fileView.statGuides'"));
   });
 
   it('wires App Settings icon color style, graph controls, and macOS 27 Liquid Glass end-to-end', () => {
@@ -287,16 +287,16 @@ describe('Ported v2.9 Features', () => {
 
     const bridgeJs = fs.readFileSync(path.join(rootDir, 'public', 'webview-bridge.js'), 'utf8');
     for (const msgKey of [
-      '__gitmapIconColorStyle',
-      '__gitmapLiquidGlass',
-      '__gitmapOpenSettings',
-      '__gitmapOpenCdvActions'
+      '__gitnextIconColorStyle',
+      '__gitnextLiquidGlass',
+      '__gitnextOpenSettings',
+      '__gitnextOpenCdvActions'
     ]) {
       assert.ok(bridgeJs.includes(msgKey), `public/webview-bridge.js should handle ${msgKey}`);
     }
 
     const desktopMainTs = fs.readFileSync(path.join(rootDir, 'src', 'desktop', 'main.ts'), 'utf8');
-    assert.ok(desktopMainTs.includes("'gitmap:setLiquidGlass'"));
+    assert.ok(desktopMainTs.includes("'gitnext:setLiquidGlass'"));
     assert.ok(desktopMainTs.includes("setVibrancy('under-window')"));
     assert.equal(desktopMainTs.includes('transparent: true'), false, 'use vibrancy + transparent backgroundColor without transparent:true so macOS shadows & rounded corners stay intact');
 

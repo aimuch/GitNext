@@ -14,7 +14,7 @@ import {
 } from '../aiAutoRebase';
 import { applyAutolinksToMarkdown, findAutolinkMatches, formatStartWorkBranchName } from '../autolinks';
 import { detectDefaultBranch, parseBranchLifecycleRows } from '../branchDashboard';
-import { hasGitMapMcpEntry, upsertAgentHookScript, upsertGitMapMcpJson } from '../codingAgents';
+import { hasGitNextMcpEntry, upsertAgentHookScript, upsertGitNextMcpJson } from '../codingAgents';
 import {
   computeHeatBucket,
   extractTerminalLinks,
@@ -35,7 +35,7 @@ import { parseHostingRemoteUrl } from '../prStatusIntegration';
 import { parseRebaseTodoDocument, serializeRebaseTodoDocument } from '../rebaseTodoCustomEditor';
 import { computeRepoInsights, getMonthDateRange } from '../repoInsights';
 import { RepoMetadataStore } from '../repoMetadataStore';
-import { GitMapServer } from '../server/appServer';
+import { GitNextServer } from '../server/appServer';
 import { PullRequestBadgeInfo } from '../types';
 
 describe('Ported v2.8 Core Engines & Standalone RPC Suite', () => {
@@ -88,7 +88,7 @@ describe('Ported v2.8 Core Engines & Standalone RPC Suite', () => {
   });
 
   it('persists pinned branches, filter presets, and review sessions in RepoMetadataStore', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitmap-meta-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-meta-'));
     try {
       const memento = new JsonFileMemento(path.join(tmpDir, 'state.json'));
       const store = new RepoMetadataStore(memento);
@@ -191,7 +191,7 @@ describe('Ported v2.8 Core Engines & Standalone RPC Suite', () => {
     assert.equal(rows[1].merged, true);
     assert.equal(detectDefaultBranch(rows, 'origin/main'), 'main');
 
-    assert.equal(parseHostingRemoteUrl('origin', 'git@github.com:aimuch/GitMap.git')?.provider, 'github');
+    assert.equal(parseHostingRemoteUrl('origin', 'git@github.com:aimuch/GitNext.git')?.provider, 'github');
     assert.equal(parseHostingRemoteUrl('origin', 'https://gitlab.com/group/sub/proj.git')?.provider, 'gitlab');
     assert.equal(parseHostingRemoteUrl('origin', 'https://dev.azure.com/org/proj/_git/repo')?.provider, 'azure');
 
@@ -224,13 +224,13 @@ describe('Ported v2.8 Core Engines & Standalone RPC Suite', () => {
     assert.ok(serialized.includes('pick a1b2c3d4 feat: first commit'));
     assert.ok(serialized.includes('exec npm test'));
 
-    const mcpJson = upsertGitMapMcpJson('', 'claude-code', '/app/dist/cli.js', '/repo', true);
-    assert.equal(hasGitMapMcpEntry(mcpJson, 'claude-code'), true);
-    const mcpRemoved = upsertGitMapMcpJson(mcpJson, 'claude-code', '/app/dist/cli.js', '/repo', false);
-    assert.equal(hasGitMapMcpEntry(mcpRemoved, 'claude-code'), false);
+    const mcpJson = upsertGitNextMcpJson('', 'claude-code', '/app/dist/cli.js', '/repo', true);
+    assert.equal(hasGitNextMcpEntry(mcpJson, 'claude-code'), true);
+    const mcpRemoved = upsertGitNextMcpJson(mcpJson, 'claude-code', '/app/dist/cli.js', '/repo', false);
+    assert.equal(hasGitNextMcpEntry(mcpRemoved, 'claude-code'), false);
 
     const hookInstalled = upsertAgentHookScript('', 'codex', true);
-    assert.ok(hookInstalled.includes('BEGIN git-map-agent-hook'));
+    assert.ok(hookInstalled.includes('BEGIN gitnext-agent-hook'));
     assert.equal(upsertAgentHookScript(hookInstalled, 'codex', false), '');
 
     assert.deepEqual(parseCountObjectsOutput('count: 42\nsize: 128\n'), { looseObjects: 42, sizeKb: 128 });
@@ -304,14 +304,14 @@ describe('Ported v2.8 Core Engines & Standalone RPC Suite', () => {
     assert.equal(links.some((l) => l.text === '42'), false);
   });
 
-  describe('GitMapServer v2.8 WebSocket RPC End-to-End', () => {
+  describe('GitNextServer v2.8 WebSocket RPC End-to-End', () => {
     let tmpRoot = '';
     let repoDir = '';
-    let server: GitMapServer | null = null;
+    let server: GitNextServer | null = null;
     let serverUrl = '';
 
     before(async () => {
-      tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitmap-v28-rpc-'));
+      tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-v28-rpc-'));
       repoDir = path.join(tmpRoot, 'sample-repo');
       fs.mkdirSync(path.join(repoDir, 'src'), { recursive: true });
 
@@ -343,7 +343,7 @@ describe('Ported v2.8 Core Engines & Standalone RPC Suite', () => {
       // Add uncommitted debug line for guard:scan & file:annotations
       fs.writeFileSync(path.join(repoDir, 'src', 'index.ts'), 'export const v = 2;\nconsole.log("debug"); // DO NOT COMMIT\n');
 
-      server = new GitMapServer({
+      server = new GitNextServer({
         port: 0,
         host: '127.0.0.1',
         dataDir: path.join(tmpRoot, 'app-data'),

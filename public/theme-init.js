@@ -4,12 +4,27 @@
   var iconTheme = 'auto';
   var iconColorStyle = 'monochrome';
   var liquidGlass = false;
+  // One-time carry-over of preferences stored under the product's former name
+  // (prefix kept only here and in src/legacyName.ts).
   try {
-    pref = localStorage.getItem('gitmap.theme') || 'system';
-    iconStyle = localStorage.getItem('gitmap.iconStyle') || 'classic';
-    iconTheme = localStorage.getItem('gitmap.iconTheme') || 'auto';
-    iconColorStyle = localStorage.getItem('gitmap.iconColorStyle') === 'colorful' ? 'colorful' : 'monochrome';
-    liquidGlass = localStorage.getItem('gitmap.liquidGlassResolved') === '1';
+    var legacyPrefix = 'gitmap.';
+    var legacyKeys = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf(legacyPrefix) === 0) legacyKeys.push(k);
+    }
+    legacyKeys.forEach(function (k) {
+      var nextKey = 'gitnext.' + k.substring(legacyPrefix.length);
+      if (localStorage.getItem(nextKey) === null) localStorage.setItem(nextKey, localStorage.getItem(k));
+      localStorage.removeItem(k);
+    });
+  } catch (_) {}
+  try {
+    pref = localStorage.getItem('gitnext.theme') || 'system';
+    iconStyle = localStorage.getItem('gitnext.iconStyle') || 'classic';
+    iconTheme = localStorage.getItem('gitnext.iconTheme') || 'auto';
+    iconColorStyle = localStorage.getItem('gitnext.iconColorStyle') === 'colorful' ? 'colorful' : 'monochrome';
+    liquidGlass = localStorage.getItem('gitnext.liquidGlassResolved') === '1';
   } catch (_) {}
   var theme =
     pref === 'light' || pref === 'dark'
@@ -19,7 +34,7 @@
         : 'dark';
   if (document.body) {
     document.body.className = theme === 'light' ? 'vscode-light theme-light' : 'vscode-dark theme-dark';
-    if (window.gitMapDesktop && window.gitMapDesktop.isElectron && window.gitMapDesktop.platform === 'darwin') {
+    if (window.gitNextDesktop && window.gitNextDesktop.isElectron && window.gitNextDesktop.platform === 'darwin') {
       document.body.classList.add('darwin-desktop');
     }
     if (liquidGlass) {

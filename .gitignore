@@ -5,4 +5,4 @@ release/
 public/vendor/
 .DS_Store
 *.log
-.gitmap-dev/
+.gitnext-dev/

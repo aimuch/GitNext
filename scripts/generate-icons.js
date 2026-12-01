@@ -25,29 +25,39 @@ function squircleFrame({ bgTop, bgBottom, border, innerGlow }) {
   <rect x="63" y="63" width="898" height="898" rx="199" ry="199" fill="url(#topSheen)" pointer-events="none"/>`;
 }
 
+/*
+ * GitNext mark: a commit graph drawn as the letter "N". The left rail and the
+ * branch curve form the first strokes; the right rail climbs on and ends in an
+ * arrowhead, the next commit. Every style below draws that same glyph.
+ */
+function chevron(x, y, w, h) {
+  return `M ${x - w} ${y + h} L ${x} ${y} L ${x + w} ${y + h}`;
+}
+
 function buildClassicSvg(mode) {
   const dark = mode === 'dark';
   const frame = squircleFrame(
     dark
-      ? { bgTop: '#1e2636', bgBottom: '#0e131c', border: '#31405a', innerGlow: '#93c5fd' }
-      : { bgTop: '#ffffff', bgBottom: '#eaf1fb', border: '#cbd6e6', innerGlow: '#ffffff' }
+      ? { bgTop: '#1d2433', bgBottom: '#0c1018', border: '#2f3b52', innerGlow: '#a5b4fc' }
+      : { bgTop: '#ffffff', bgBottom: '#ecf0fb', border: '#cbd5e6', innerGlow: '#ffffff' }
   );
   const cBlue = dark ? '#58a6ff' : '#2563eb';
-  const cPink = dark ? '#f778ba' : '#db2777';
+  const cViolet = dark ? '#a78bfa' : '#7c3aed';
   const cGreen = dark ? '#3fb950' : '#16a34a';
-  const cMuted = dark ? '#8b949e' : '#94a3b8';
   const nodeFill = dark ? '#111827' : '#ffffff';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   ${frame}
+  <g filter="url(#softShadow)" fill="none" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="330" y1="724" x2="330" y2="300" stroke="${cBlue}"/>
+    <path d="M 330 300 C 330 520, 694 504, 694 724" stroke="${cViolet}"/>
+    <line x1="694" y1="724" x2="694" y2="232" stroke="${cGreen}"/>
+    <path d="${chevron(694, 220, 92, 96)}" stroke="${cGreen}"/>
+  </g>
   <g filter="url(#softShadow)">
-    <line x1="304" y1="196" x2="304" y2="828" stroke="${cMuted}" stroke-width="58" stroke-linecap="round"/>
-    <line x1="304" y1="500" x2="304" y2="828" stroke="${cBlue}" stroke-width="58" stroke-linecap="round"/>
-    <line x1="512" y1="260" x2="512" y2="828" stroke="${cPink}" stroke-width="58" stroke-linecap="round"/>
-    <path d="M 304 500 C 304 640, 720 572, 720 732" fill="none" stroke="${cGreen}" stroke-width="58" stroke-linecap="round"/>
-    <circle cx="304" cy="500" r="78" fill="${nodeFill}" stroke="${cBlue}" stroke-width="44"/>
-    <circle cx="512" cy="268" r="78" fill="${nodeFill}" stroke="${cPink}" stroke-width="44"/>
-    <circle cx="720" cy="732" r="78" fill="${nodeFill}" stroke="${cGreen}" stroke-width="44"/>
+    <circle cx="330" cy="724" r="70" fill="${nodeFill}" stroke="${cBlue}" stroke-width="42"/>
+    <circle cx="330" cy="300" r="78" fill="${nodeFill}" stroke="${cViolet}" stroke-width="44"/>
+    <circle cx="694" cy="724" r="70" fill="${nodeFill}" stroke="${cGreen}" stroke-width="42"/>
   </g>
 </svg>`;
 }
@@ -76,18 +86,19 @@ function buildMetroSvg(mode) {
     <line x1="512" y1="160" x2="512" y2="864"/>
     <line x1="688" y1="160" x2="688" y2="864"/>
   </g>
-  <g filter="url(#softShadow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 316 216 L 316 808" stroke="${lineBlue}" stroke-width="54"/>
-    <path d="M 216 512 L 512 512 L 708 708 L 708 808" stroke="${lineAmber}" stroke-width="54"/>
-    <path d="M 316 708 L 512 512 L 708 316 L 708 216" stroke="${lineCoral}" stroke-width="54"/>
+  <g filter="url(#softShadow)" fill="none" stroke-width="54" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 316 708 L 316 316" stroke="${lineBlue}"/>
+    <path d="M 316 316 L 708 708" stroke="${lineCoral}"/>
+    <path d="M 708 708 L 708 236" stroke="${lineAmber}"/>
+    <path d="${chevron(708, 224, 86, 86)}" stroke="${lineAmber}"/>
   </g>
   <g filter="url(#softShadow)">
-    <circle cx="316" cy="316" r="40" fill="${stationFill}" stroke="${lineBlue}" stroke-width="26"/>
-    <circle cx="316" cy="708" r="40" fill="${stationFill}" stroke="${lineCoral}" stroke-width="26"/>
-    <circle cx="708" cy="316" r="40" fill="${stationFill}" stroke="${lineCoral}" stroke-width="26"/>
-    <circle cx="708" cy="708" r="40" fill="${stationFill}" stroke="${lineAmber}" stroke-width="26"/>
-    <circle cx="512" cy="512" r="68" fill="${stationFill}" stroke="${hubStroke}" stroke-width="34"/>
-    <circle cx="512" cy="512" r="24" fill="${hubStroke}"/>
+    <circle cx="316" cy="708" r="40" fill="${stationFill}" stroke="${lineBlue}" stroke-width="26"/>
+    <circle cx="512" cy="512" r="40" fill="${stationFill}" stroke="${lineCoral}" stroke-width="26"/>
+    <circle cx="316" cy="316" r="64" fill="${stationFill}" stroke="${hubStroke}" stroke-width="32"/>
+    <circle cx="316" cy="316" r="22" fill="${hubStroke}"/>
+    <circle cx="708" cy="708" r="64" fill="${stationFill}" stroke="${hubStroke}" stroke-width="32"/>
+    <circle cx="708" cy="708" r="22" fill="${hubStroke}"/>
   </g>
 </svg>`;
 }
@@ -107,29 +118,31 @@ function buildNeonSvg(mode) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   ${frame}
   <defs>
-    <linearGradient id="auroraTrunk" gradientUnits="userSpaceOnUse" x1="348" y1="796" x2="348" y2="228">
+    <linearGradient id="auroraN" gradientUnits="userSpaceOnUse" x1="336" y1="812" x2="688" y2="220">
       <stop offset="0%" stop-color="${c1}"/>
-      <stop offset="100%" stop-color="${c2}"/>
-    </linearGradient>
-    <linearGradient id="auroraArc" gradientUnits="userSpaceOnUse" x1="348" y1="708" x2="692" y2="296">
-      <stop offset="0%" stop-color="${c1}"/>
-      <stop offset="52%" stop-color="${c2}"/>
+      <stop offset="50%" stop-color="${c2}"/>
       <stop offset="100%" stop-color="${c3}"/>
     </linearGradient>
     <radialGradient id="auroraGlow" cx="50%" cy="50%" r="46%">
-      <stop offset="0%" stop-color="${c2}" stop-opacity="${dark ? '0.32' : '0.16'}"/>
+      <stop offset="0%" stop-color="${c2}" stop-opacity="${dark ? '0.34' : '0.16'}"/>
       <stop offset="85%" stop-color="${c2}" stop-opacity="0"/>
       <stop offset="100%" stop-color="${c2}" stop-opacity="0"/>
     </radialGradient>
+    <filter id="neonBloom" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="${dark ? 16 : 10}" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
   <circle cx="512" cy="512" r="380" fill="url(#auroraGlow)"/>
+  <g filter="url(#neonBloom)" fill="none" stroke="url(#auroraN)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 336 724 L 336 300 C 336 520, 688 504, 688 724 L 688 232"/>
+    <path d="${chevron(688, 220, 90, 94)}" stroke="${c3}"/>
+  </g>
   <g filter="url(#softShadow)">
-    <line x1="348" y1="216" x2="348" y2="808" stroke="url(#auroraTrunk)" stroke-width="58" stroke-linecap="round"/>
-    <path d="M 348 708 C 348 560, 692 652, 692 504 C 692 356, 348 440, 348 296" fill="none" stroke="url(#auroraArc)" stroke-width="58" stroke-linecap="round"/>
-    <circle cx="348" cy="708" r="64" fill="${centerFill}" stroke="${c1}" stroke-width="38"/>
-    <circle cx="692" cy="504" r="68" fill="${centerFill}" stroke="${c3}" stroke-width="38"/>
-    <circle cx="348" cy="296" r="72" fill="${centerFill}" stroke="${c2}" stroke-width="40"/>
-    <circle cx="348" cy="296" r="24" fill="${c3}"/>
+    <circle cx="336" cy="724" r="62" fill="${centerFill}" stroke="${c1}" stroke-width="38"/>
+    <circle cx="336" cy="300" r="70" fill="${centerFill}" stroke="${c2}" stroke-width="40"/>
+    <circle cx="688" cy="724" r="62" fill="${centerFill}" stroke="${c2}" stroke-width="38"/>
+    <circle cx="336" cy="300" r="22" fill="${c3}"/>
   </g>
 </svg>`;
 }
@@ -142,29 +155,32 @@ function buildCompassSvg(mode) {
       : { bgTop: '#f8fdff', bgBottom: '#dff1fc', border: '#b6dcf2', innerGlow: '#ffffff' }
   );
   const ring = dark ? '#2a5a70' : '#93c5fd';
-  const tick = dark ? '#64748b' : '#64748b';
+  const tick = '#64748b';
   const mainTeal = dark ? '#2dd4bf' : '#0d9488';
   const mainSky = dark ? '#38bdf8' : '#0284c7';
   const accent = dark ? '#fb923c' : '#ea580c';
   const hubBg = dark ? '#0b1c24' : '#ffffff';
 
+  // The "N" doubles as the compass north mark; its arrow is the needle.
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   ${frame}
   <circle cx="512" cy="512" r="334" fill="none" stroke="${ring}" stroke-width="18"/>
   <circle cx="512" cy="512" r="256" fill="none" stroke="${ring}" stroke-width="8" stroke-dasharray="18 22" opacity="0.75"/>
   <g stroke="${tick}" stroke-width="14" stroke-linecap="round">
-    <line x1="512" y1="146" x2="512" y2="188" stroke="${accent}" stroke-width="20"/>
     <line x1="512" y1="836" x2="512" y2="878"/>
     <line x1="146" y1="512" x2="188" y2="512"/>
     <line x1="836" y1="512" x2="878" y2="512"/>
   </g>
+  <g filter="url(#softShadow)" fill="none" stroke-width="46" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="404" y1="636" x2="404" y2="388" stroke="${mainSky}"/>
+    <path d="M 404 388 C 404 516, 620 508, 620 636" stroke="${mainTeal}"/>
+    <line x1="620" y1="636" x2="620" y2="262" stroke="${accent}"/>
+    <path d="${chevron(620, 196, 62, 66)}" stroke="${accent}"/>
+  </g>
   <g filter="url(#softShadow)">
-    <path d="M 484 540 C 536 616, 588 646, 656 646" fill="none" stroke="${mainTeal}" stroke-width="48" stroke-linecap="round"/>
-    <line x1="348" y1="676" x2="628" y2="396" stroke="${mainSky}" stroke-width="54" stroke-linecap="round"/>
-    <polygon points="712,312 586,360 664,438" fill="${accent}"/>
-    <circle cx="348" cy="676" r="54" fill="${hubBg}" stroke="${mainSky}" stroke-width="32"/>
-    <circle cx="484" cy="540" r="58" fill="${hubBg}" stroke="${mainSky}" stroke-width="34"/>
-    <circle cx="656" cy="646" r="50" fill="${hubBg}" stroke="${mainTeal}" stroke-width="30"/>
+    <circle cx="404" cy="636" r="46" fill="${hubBg}" stroke="${mainSky}" stroke-width="28"/>
+    <circle cx="404" cy="388" r="52" fill="${hubBg}" stroke="${mainTeal}" stroke-width="30"/>
+    <circle cx="620" cy="636" r="46" fill="${hubBg}" stroke="${accent}" stroke-width="28"/>
   </g>
 </svg>`;
 }
@@ -185,7 +201,9 @@ function buildIsometricSvg(mode) {
   const traceHead = dark ? '#f472b6' : '#db2777';
   const nodeBg = dark ? '#131022' : '#ffffff';
 
-  // Hex cube centered at (512, 520), R = 296 -> dx = 256, dy = 148
+  // Hex cube centered at (512, 520), R = 296 -> dx = 256, dy = 148.
+  // The "N" is traced in perspective on the left face; the right rail runs on
+  // up the front edge and across the top face to the back vertex.
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   ${frame}
   <g filter="url(#softShadow)" stroke-linejoin="round">
@@ -193,16 +211,16 @@ function buildIsometricSvg(mode) {
     <polygon points="256,372 512,520 512,816 256,668" fill="${leftFace}" stroke="${edgeStroke}" stroke-width="10"/>
     <polygon points="768,372 512,520 512,816 768,668" fill="${rightFace}" stroke="${edgeStroke}" stroke-width="10"/>
   </g>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 512 816 L 512 520 L 256 372 L 512 224" stroke="${traceB}" stroke-width="40"/>
-    <path d="M 512 520 L 768 372 L 512 224" stroke="${traceA}" stroke-width="40"/>
+  <g fill="none" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 256 668 L 256 372" stroke="${traceB}"/>
+    <path d="M 256 372 L 512 816" stroke="${traceA}"/>
+    <path d="M 512 816 L 512 300" stroke="${traceHead}"/>
+    <path d="${chevron(512, 290, 64, 66)}" stroke="${traceHead}"/>
   </g>
   <g>
-    <circle cx="512" cy="816" r="46" fill="${nodeBg}" stroke="${traceB}" stroke-width="28"/>
-    <circle cx="512" cy="520" r="54" fill="${nodeBg}" stroke="${traceB}" stroke-width="30"/>
-    <circle cx="256" cy="372" r="46" fill="${nodeBg}" stroke="${traceB}" stroke-width="28"/>
-    <circle cx="768" cy="372" r="46" fill="${nodeBg}" stroke="${traceA}" stroke-width="28"/>
-    <circle cx="512" cy="224" r="58" fill="${nodeBg}" stroke="${traceHead}" stroke-width="32"/>
+    <circle cx="256" cy="668" r="44" fill="${nodeBg}" stroke="${traceB}" stroke-width="26"/>
+    <circle cx="256" cy="372" r="50" fill="${nodeBg}" stroke="${traceA}" stroke-width="28"/>
+    <circle cx="512" cy="816" r="50" fill="${nodeBg}" stroke="${traceHead}" stroke-width="28"/>
   </g>
 </svg>`;
 }
@@ -220,15 +238,45 @@ function buildMinimalSvg(mode) {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   ${frame}
+  <g filter="url(#softShadow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 340 312 C 340 520, 684 504, 684 712" stroke="${subtleAccent}" stroke-width="58"/>
+    <line x1="340" y1="712" x2="340" y2="312" stroke="${ink}" stroke-width="64"/>
+    <line x1="684" y1="712" x2="684" y2="240" stroke="${ink}" stroke-width="64"/>
+    <path d="${chevron(684, 226, 90, 92)}" stroke="${ink}" stroke-width="64"/>
+  </g>
   <g filter="url(#softShadow)">
-    <path d="M 364 648 C 364 496, 660 524, 660 368" fill="none" stroke="${subtleAccent}" stroke-width="60" stroke-linecap="round"/>
-    <line x1="364" y1="264" x2="364" y2="760" stroke="${ink}" stroke-width="64" stroke-linecap="round"/>
-    <circle cx="364" cy="264" r="74" fill="${ink}"/>
-    <circle cx="364" cy="760" r="68" fill="${bgCenter}" stroke="${ink}" stroke-width="42"/>
-    <circle cx="660" cy="368" r="68" fill="${bgCenter}" stroke="${ink}" stroke-width="42"/>
+    <circle cx="340" cy="312" r="74" fill="${ink}"/>
+    <circle cx="340" cy="712" r="64" fill="${bgCenter}" stroke="${ink}" stroke-width="40"/>
+    <circle cx="684" cy="712" r="64" fill="${bgCenter}" stroke="${ink}" stroke-width="40"/>
   </g>
 </svg>`;
 }
+
+/** Small tab / command glyphs: the same "N" mark at 24 px and 16 px. */
+function smallGlyph(size, colors) {
+  const s = size / 24;
+  const n = (v) => +(v * s).toFixed(2);
+  const sw = n(2.2);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+<g fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
+<path d="M ${n(5)} ${n(18)} L ${n(5)} ${n(6)}" stroke="${colors.left}"/>
+<path d="M ${n(5)} ${n(6)} C ${n(5)} ${n(12.5)}, ${n(19)} ${n(11.5)}, ${n(19)} ${n(18)}" stroke="${colors.curve}"/>
+<path d="M ${n(19)} ${n(18)} L ${n(19)} ${n(2.5)} M ${n(15.5)} ${n(6)} L ${n(19)} ${n(2.5)} L ${n(22.5)} ${n(6)}" stroke="${colors.right}"/>
+</g>
+<circle cx="${n(5)}" cy="${n(18)}" r="${n(2.6)}" fill="${colors.left}"/>
+<circle cx="${n(5)}" cy="${n(6)}" r="${n(2.6)}" fill="${colors.curve}"/>
+<circle cx="${n(19)}" cy="${n(18)}" r="${n(2.6)}" fill="${colors.right}"/>
+</svg>
+`;
+}
+
+const SMALL_ICONS = {
+  'webview-icon.svg': smallGlyph(24, { left: '#0085d9', curve: '#8b5cf6', right: '#00b30a' }),
+  'webview-icon-dark.svg': smallGlyph(24, { left: '#b5b5b5', curve: '#a5a5a5', right: '#c5c5c5' }),
+  'webview-icon-light.svg': smallGlyph(24, { left: '#656565', curve: '#858585', right: '#525252' }),
+  'cmd-icon-dark.svg': smallGlyph(16, { left: '#b5b5b5', curve: '#a5a5a5', right: '#c5c5c5' }),
+  'cmd-icon-light.svg': smallGlyph(16, { left: '#525252', curve: '#656565', right: '#424242' })
+};
 
 const BUILDERS = {
   classic: buildClassicSvg,
@@ -256,4 +304,8 @@ const mainPngPath = path.join(ROOT, 'resources', 'icon.png');
 fs.writeFileSync(mainSvgPath, defaultSvg, 'utf8');
 cp.execFileSync('rsvg-convert', ['-w', '1024', '-h', '1024', mainSvgPath, '-o', mainPngPath]);
 
-console.log('Generated 12 icon variants (6 styles x dark/light) in resources/icons/ + resources/icon.png');
+for (const [name, svg] of Object.entries(SMALL_ICONS)) {
+  fs.writeFileSync(path.join(ROOT, 'resources', name), svg, 'utf8');
+}
+
+console.log('Generated 12 icon variants (6 styles x dark/light) in resources/icons/ + resources/icon.png + tab/command glyphs');

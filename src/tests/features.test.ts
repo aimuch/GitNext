@@ -9,7 +9,7 @@ import { after, before, describe, it } from 'node:test';
 import { Server as SshServer, utils as sshUtils } from 'ssh2';
 import { WebSocket } from 'ws';
 import { formatRemoteRepoUri } from '../remote/repoTransport';
-import { GitMapServer } from '../server/appServer';
+import { GitNextServer } from '../server/appServer';
 import { buildPartialHunkPatch, parseUnifiedDiffHunks } from '../server/gitWorkflowService';
 import { parseRemoteHostingUrl } from '../server/hostingService';
 
@@ -222,9 +222,9 @@ class RpcClient {
   }
 }
 
-describe('GitMap 11 Advanced Features End-to-End Suite', () => {
+describe('GitNext 11 Advanced Features End-to-End Suite', () => {
   let tmpRoot = '';
-  let appServer: GitMapServer | null = null;
+  let appServer: GitNextServer | null = null;
   let serverUrl = '';
   let rpc: RpcClient;
 
@@ -243,7 +243,7 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
   let remoteHome = '';
 
   before(async () => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitmap-features-'));
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-features-'));
     remoteHome = path.join(tmpRoot, 'remote-home');
     fs.mkdirSync(remoteHome, { recursive: true });
 
@@ -260,7 +260,7 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
 
         let reply = 'Default AI response';
         if (prompt.includes('resolving a Git merge conflict')) {
-          reply = 'export const TITLE = "GitMap Pro Unified";';
+          reply = 'export const TITLE = "GitNext Pro Unified";';
         } else if (prompt.includes('pre-commit code review')) {
           reply = JSON.stringify({
             summary: '1 potential zero-divisor bug detected.',
@@ -381,8 +381,8 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
     destroySshClients = startedSsh.destroyClients;
     sshPort = startedSsh.port;
 
-    // 4. Start GitMapServer & connect RPC client
-    appServer = new GitMapServer({
+    // 4. Start GitNextServer & connect RPC client
+    appServer = new GitNextServer({
       port: 0,
       host: '127.0.0.1',
       dataDir: path.join(tmpRoot, 'app-data')
@@ -392,9 +392,9 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
     await rpc.connect(serverUrl);
 
     // Configure AI provider to point at our local mock OpenAI-compatible server
-    await rpc.call('settings:update', { key: 'git-map.ai.provider', value: 'OpenAI Compatible' });
-    await rpc.call('settings:update', { key: 'git-map.ai.baseUrl', value: `http://127.0.0.1:${mockAiPort}/v1` });
-    await rpc.call('settings:update', { key: 'git-map.ai.model', value: 'mock-gpt-4o' });
+    await rpc.call('settings:update', { key: 'gitnext.ai.provider', value: 'OpenAI Compatible' });
+    await rpc.call('settings:update', { key: 'gitnext.ai.baseUrl', value: `http://127.0.0.1:${mockAiPort}/v1` });
+    await rpc.call('settings:update', { key: 'gitnext.ai.model', value: 'mock-gpt-4o' });
     await rpc.call('ai:setApiKey', { key: 'sk-test-mock-key' });
   });
 
@@ -495,16 +495,16 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
     execGitSync(repoDir, ['config', 'user.name', 'Andy']);
     execGitSync(repoDir, ['config', 'user.email', 'andy@example.com']);
 
-    fs.writeFileSync(path.join(repoDir, 'title.ts'), 'export const TITLE = "GitMap";\n');
+    fs.writeFileSync(path.join(repoDir, 'title.ts'), 'export const TITLE = "GitNext";\n');
     execGitSync(repoDir, ['add', '.']);
     execGitSync(repoDir, ['commit', '-m', 'feat: base title']);
 
     execGitSync(repoDir, ['checkout', '-b', 'feat/pro']);
-    fs.writeFileSync(path.join(repoDir, 'title.ts'), 'export const TITLE = "GitMap Pro";\n');
+    fs.writeFileSync(path.join(repoDir, 'title.ts'), 'export const TITLE = "GitNext Pro";\n');
     execGitSync(repoDir, ['commit', '-am', 'feat: pro title']);
 
     execGitSync(repoDir, ['checkout', 'main']);
-    fs.writeFileSync(path.join(repoDir, 'title.ts'), 'export const TITLE = "GitMap Unified";\n');
+    fs.writeFileSync(path.join(repoDir, 'title.ts'), 'export const TITLE = "GitNext Unified";\n');
     execGitSync(repoDir, ['commit', '-am', 'feat: unified title']);
 
     // Trigger real Git merge conflict
@@ -516,9 +516,9 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
     assert.equal(opState.conflictCount, 1);
 
     const conflictData = await rpc.call('conflict:read', { repo, filePath: 'title.ts' });
-    assert.ok(conflictData.baseContent.includes('"GitMap"'));
-    assert.ok(conflictData.oursContent.includes('"GitMap Unified"'));
-    assert.ok(conflictData.theirsContent.includes('"GitMap Pro"'));
+    assert.ok(conflictData.baseContent.includes('"GitNext"'));
+    assert.ok(conflictData.oursContent.includes('"GitNext Unified"'));
+    assert.ok(conflictData.theirsContent.includes('"GitNext Pro"'));
     assert.equal(conflictData.blocks.length, 1);
 
     const blk = conflictData.blocks[0];
@@ -528,7 +528,7 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
       base: conflictData.baseContent.trim(),
       theirs: blk.theirsContent
     });
-    assert.equal(aiRes.merged, 'export const TITLE = "GitMap Pro Unified";');
+    assert.equal(aiRes.merged, 'export const TITLE = "GitNext Pro Unified";');
 
     await rpc.call('conflict:resolve', {
       repo,
@@ -543,7 +543,7 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
     });
     assert.equal(finished.state.mergeInProgress, false);
     assert.equal(finished.state.conflictCount, 0);
-    assert.equal(fs.readFileSync(path.join(repoDir, 'title.ts'), 'utf8'), 'export const TITLE = "GitMap Pro Unified";\n');
+    assert.equal(fs.readFileSync(path.join(repoDir, 'title.ts'), 'utf8'), 'export const TITLE = "GitNext Pro Unified";\n');
   });
 
   it('Feature 3: executes visual interactive rebase (reword + squash + reorder) with automatic backup ref', async () => {
@@ -585,7 +585,7 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
         { hash: commitFixA.hash, action: 'fixup' }
       ]
     });
-    assert.ok(execRes.backupRef.startsWith('refs/gitmap-backup/rebase-'));
+    assert.ok(execRes.backupRef.startsWith('refs/gitnext-backup/rebase-'));
 
     const subjects = execGitSync(repoDir, ['log', '--format=%s', `${rootHash}..HEAD`])
       .trim()
@@ -707,10 +707,10 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
   });
 
   it('Feature 6: parses hosting URLs, lists PRs with CI status, drafts PR with AI, and creates PR via API', async () => {
-    const ghScp = parseRemoteHostingUrl('git@github.com:aimuch/GitMap.git');
+    const ghScp = parseRemoteHostingUrl('git@github.com:aimuch/GitNext.git');
     assert.equal(ghScp?.provider, 'github');
     assert.equal(ghScp?.owner, 'aimuch');
-    assert.equal(ghScp?.repoName, 'GitMap');
+    assert.equal(ghScp?.repoName, 'GitNext');
 
     const glSubgroup = parseRemoteHostingUrl('https://gitlab.com/org/platform/core-service.git');
     assert.equal(glSubgroup?.provider, 'gitlab');
@@ -1182,7 +1182,7 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
     assert.equal(execRes.commits.length, 2);
     assert.equal(execRes.commits[0].subject, 'feat(engine): add core engine');
     assert.equal(execRes.commits[1].subject, 'docs: add user guide');
-    assert.ok(execRes.backupRef && execRes.backupRef.startsWith('refs/gitmap-backup/compose-'));
+    assert.ok(execRes.backupRef && execRes.backupRef.startsWith('refs/gitnext-backup/compose-'));
 
     const postStatus = await rpc.call('scm:status', { repo: repoDir });
     assert.equal(postStatus.staged.length, 0);
@@ -1193,7 +1193,7 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
     const undone = await rpc.call('scm:undoLastCommit', { repo: repoDir });
     assert.equal(undone.ok, true);
     assert.equal(undone.subject, 'docs: add user guide');
-    assert.ok(undone.backupRef.startsWith('refs/gitmap-backup/undo-'));
+    assert.ok(undone.backupRef.startsWith('refs/gitnext-backup/undo-'));
     assert.equal(undone.status.staged.some((f: any) => f.path === 'docs/guide.md'), true, 'undone commit files stay staged');
   });
 
@@ -1266,7 +1266,7 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
     execGitSync(repoDir, ['commit', '-m', 'feat: initial greeting']);
 
     // Modify file in working tree so repo is dirty & patch exportable
-    fs.writeFileSync(path.join(repoDir, 'hello.ts'), 'export const greeting = "hello gitmap";\nexport const version = 2;\n');
+    fs.writeFileSync(path.join(repoDir, 'hello.ts'), 'export const greeting = "hello gitnext";\nexport const version = 2;\n');
 
     // 1. Launchpad & Activity Heatmap
     const lp = await rpc.call('repos:launchpad', { repos: [repoDir] });
@@ -1285,7 +1285,7 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
       scope: 'working',
       note: 'Please review the updated greeting export'
     });
-    assert.equal(exported.bundle.format, 'gitmap-patch-bundle');
+    assert.equal(exported.bundle.format, 'gitnext-patch-bundle');
     assert.equal(exported.bundle.branch, 'main');
     assert.equal(exported.bundle.note, 'Please review the updated greeting export');
     assert.deepEqual(exported.bundle.files, ['hello.ts']);
@@ -1304,7 +1304,7 @@ describe('GitMap 11 Advanced Features End-to-End Suite', () => {
     const applied = await rpc.call('patch:apply', { repo: repoDir, raw: bundleJson });
     assert.equal(applied.ok, true);
     assert.deepEqual(applied.appliedFiles, ['hello.ts']);
-    assert.ok(fs.readFileSync(path.join(repoDir, 'hello.ts'), 'utf8').includes('hello gitmap'));
+    assert.ok(fs.readFileSync(path.join(repoDir, 'hello.ts'), 'utf8').includes('hello gitnext'));
 
     // Also inspect raw unified .patch directly (non-JSON)
     execGitSync(repoDir, ['checkout', '--', 'hello.ts']);

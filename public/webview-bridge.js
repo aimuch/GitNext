@@ -1,5 +1,5 @@
 (function () {
-  var STATE_KEY = 'gitmap.webview.state';
+  var STATE_KEY = 'gitnext.webview.state';
   var targetOrigin = window.location.origin || '*';
 
   function applyIconColorStyle(style) {
@@ -14,18 +14,18 @@
 
   function applyTheme(theme) {
     if (!document.body) return;
-    document.body.classList.add('gitmap-standalone');
+    document.body.classList.add('gitnext-standalone');
     document.body.classList.remove('vscode-dark', 'vscode-light');
     document.body.classList.add(theme === 'light' ? 'vscode-light' : 'vscode-dark');
     try {
-      applyIconColorStyle(localStorage.getItem('gitmap.iconColorStyle') || 'monochrome');
-      applyLiquidGlass(localStorage.getItem('gitmap.liquidGlassResolved') === '1');
+      applyIconColorStyle(localStorage.getItem('gitnext.iconColorStyle') || 'monochrome');
+      applyLiquidGlass(localStorage.getItem('gitnext.liquidGlassResolved') === '1');
     } catch (_) {}
   }
 
   var initialTheme = 'system';
   try {
-    initialTheme = localStorage.getItem('gitmap.theme') || 'system';
+    initialTheme = localStorage.getItem('gitnext.theme') || 'system';
   } catch (_) {}
   if (initialTheme !== 'light' && initialTheme !== 'dark') {
     initialTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
@@ -41,29 +41,29 @@
 
   window.addEventListener('message', function (ev) {
     if (window.location.origin && ev.origin && ev.origin !== window.location.origin) return;
-    if (ev.data && ev.data.__gitmapTheme) {
-      applyTheme(ev.data.__gitmapTheme);
+    if (ev.data && ev.data.__gitnextTheme) {
+      applyTheme(ev.data.__gitnextTheme);
       ev.stopImmediatePropagation();
-    } else if (ev.data && typeof ev.data.__gitmapIconColorStyle === 'string') {
-      applyIconColorStyle(ev.data.__gitmapIconColorStyle);
-      window.dispatchEvent(new CustomEvent('gitmap-icon-style', { detail: { style: ev.data.__gitmapIconColorStyle } }));
+    } else if (ev.data && typeof ev.data.__gitnextIconColorStyle === 'string') {
+      applyIconColorStyle(ev.data.__gitnextIconColorStyle);
+      window.dispatchEvent(new CustomEvent('gitnext-icon-style', { detail: { style: ev.data.__gitnextIconColorStyle } }));
       ev.stopImmediatePropagation();
-    } else if (ev.data && typeof ev.data.__gitmapLiquidGlass === 'boolean') {
-      applyLiquidGlass(ev.data.__gitmapLiquidGlass);
+    } else if (ev.data && typeof ev.data.__gitnextLiquidGlass === 'boolean') {
+      applyLiquidGlass(ev.data.__gitnextLiquidGlass);
       ev.stopImmediatePropagation();
-    } else if (ev.data && typeof ev.data.__gitmapOpenSettings === 'string') {
-      window.dispatchEvent(new CustomEvent('gitmap-open-settings', { detail: { category: ev.data.__gitmapOpenSettings } }));
+    } else if (ev.data && typeof ev.data.__gitnextOpenSettings === 'string') {
+      window.dispatchEvent(new CustomEvent('gitnext-open-settings', { detail: { category: ev.data.__gitnextOpenSettings } }));
       ev.stopImmediatePropagation();
-    } else if (ev.data && typeof ev.data.__gitmapOpenCdvActions === 'string') {
-      window.dispatchEvent(new CustomEvent('gitmap-open-cdv-actions', { detail: { mode: ev.data.__gitmapOpenCdvActions } }));
+    } else if (ev.data && typeof ev.data.__gitnextOpenCdvActions === 'string') {
+      window.dispatchEvent(new CustomEvent('gitnext-open-cdv-actions', { detail: { mode: ev.data.__gitnextOpenCdvActions } }));
       ev.stopImmediatePropagation();
-    } else if (ev.data && ev.data.__gitmapRevealLastViewed) {
-      window.dispatchEvent(new CustomEvent('gitmap-reveal-last-viewed', {
+    } else if (ev.data && ev.data.__gitnextRevealLastViewed) {
+      window.dispatchEvent(new CustomEvent('gitnext-reveal-last-viewed', {
         detail: { filePath: typeof ev.data.filePath === 'string' ? ev.data.filePath : '' }
       }));
       ev.stopImmediatePropagation();
-    } else if (ev.data && typeof ev.data.__gitmapFilterByFile === 'string') {
-      window.dispatchEvent(new CustomEvent('gitmap-filter-by-file', { detail: { filePath: ev.data.__gitmapFilterByFile } }));
+    } else if (ev.data && typeof ev.data.__gitnextFilterByFile === 'string') {
+      window.dispatchEvent(new CustomEvent('gitnext-filter-by-file', { detail: { filePath: ev.data.__gitnextFilterByFile } }));
       ev.stopImmediatePropagation();
     }
   }, true);
@@ -74,36 +74,36 @@
     var tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : '';
     var isEditable = tag === 'input' || tag === 'textarea' || (ev.target && ev.target.isContentEditable);
     if (ev.key === 'Escape' && window.parent && window.parent !== window) {
-      window.parent.postMessage({ type: 'gitmap-shell-key', key: 'Escape' }, targetOrigin);
+      window.parent.postMessage({ type: 'gitnext-shell-key', key: 'Escape' }, targetOrigin);
     } else if (!isEditable && !ev.metaKey && !ev.ctrlKey && !ev.altKey && ev.key === '?') {
       if (window.parent && window.parent !== window) {
         ev.preventDefault();
-        window.parent.postMessage({ type: 'gitmap-shell-action', action: 'open-shortcuts' }, targetOrigin);
+        window.parent.postMessage({ type: 'gitnext-shell-action', action: 'open-shortcuts' }, targetOrigin);
       }
     } else if ((ev.metaKey || ev.ctrlKey) && ev.shiftKey && !ev.altKey && (ev.key === 'f' || ev.key === 'F')) {
       if (window.parent && window.parent !== window) {
         ev.preventDefault();
-        window.parent.postMessage({ type: 'gitmap-shell-action', action: 'open-content-search' }, targetOrigin);
+        window.parent.postMessage({ type: 'gitnext-shell-action', action: 'open-content-search' }, targetOrigin);
       }
     } else if ((ev.metaKey || ev.ctrlKey) && (ev.key === 'k' || ev.key === 'K') && !ev.shiftKey) {
       if (window.parent && window.parent !== window) {
         ev.preventDefault();
-        window.parent.postMessage({ type: 'gitmap-shell-action', action: 'focus-search' }, targetOrigin);
+        window.parent.postMessage({ type: 'gitnext-shell-action', action: 'focus-search' }, targetOrigin);
       }
     } else if ((ev.metaKey || ev.ctrlKey) && (ev.key === 'p' || ev.key === 'P')) {
       if (window.parent && window.parent !== window) {
         ev.preventDefault();
-        window.parent.postMessage({ type: 'gitmap-shell-action', action: 'open-command-palette' }, targetOrigin);
+        window.parent.postMessage({ type: 'gitnext-shell-action', action: 'open-command-palette' }, targetOrigin);
       }
     } else if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && !ev.altKey && (ev.key === 'e' || ev.key === 'E')) {
       if (window.parent && window.parent !== window) {
         ev.preventDefault();
-        window.parent.postMessage({ type: 'gitmap-shell-action', action: 'open-repo-files' }, targetOrigin);
+        window.parent.postMessage({ type: 'gitnext-shell-action', action: 'open-repo-files' }, targetOrigin);
       }
     } else if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && ev.key === '\\') {
       if (window.parent && window.parent !== window) {
         ev.preventDefault();
-        window.parent.postMessage({ type: 'gitmap-shell-action', action: 'toggle-split-layout', shiftKey: !!ev.shiftKey }, targetOrigin);
+        window.parent.postMessage({ type: 'gitnext-shell-action', action: 'toggle-split-layout', shiftKey: !!ev.shiftKey }, targetOrigin);
       }
     }
   });
@@ -112,7 +112,7 @@
     return {
       postMessage: function (msg) {
         if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'gitmap-webview-req', payload: msg }, targetOrigin);
+          window.parent.postMessage({ type: 'gitnext-webview-req', payload: msg }, targetOrigin);
         }
       },
       getState: function () {

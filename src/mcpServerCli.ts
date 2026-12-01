@@ -57,12 +57,12 @@ async function execGitReadOnly(repo: string, args: string[]): Promise<string> {
 
 export const MCP_TOOL_DEFINITIONS = [
 	{
-		name: 'git_map_status',
+		name: 'gitnext_status',
 		description: 'Read current branch, upstream tracking status, and uncommitted files in the repository.',
 		inputSchema: { type: 'object', properties: {} }
 	},
 	{
-		name: 'git_map_recent_commits',
+		name: 'gitnext_recent_commits',
 		description: 'List recent commits in the repository with hash, author, date, and subject.',
 		inputSchema: {
 			type: 'object',
@@ -72,7 +72,7 @@ export const MCP_TOOL_DEFINITIONS = [
 		}
 	},
 	{
-		name: 'git_map_diff',
+		name: 'gitnext_diff',
 		description: 'Get unified diff for uncommitted working tree changes or a specific commit hash.',
 		inputSchema: {
 			type: 'object',
@@ -82,7 +82,7 @@ export const MCP_TOOL_DEFINITIONS = [
 		}
 	},
 	{
-		name: 'git_map_branches',
+		name: 'gitnext_branches',
 		description: 'List local and remote branches with their tip commit hashes.',
 		inputSchema: { type: 'object', properties: {} }
 	}
@@ -90,14 +90,14 @@ export const MCP_TOOL_DEFINITIONS = [
 
 export async function handleMcpToolCall(repo: string, name: string, args: Record<string, unknown> = {}): Promise<string> {
 	switch (name) {
-		case 'git_map_status':
+		case 'gitnext_status':
 			return execGitReadOnly(repo, ['status', '--short', '--branch']);
-		case 'git_map_recent_commits': {
+		case 'gitnext_recent_commits': {
 			const rawLimit = typeof args.limit === 'number' ? Math.floor(args.limit) : 15;
 			const limit = Math.max(1, Math.min(50, rawLimit));
 			return execGitReadOnly(repo, ['log', '-n', String(limit), '--date=iso', '--pretty=format:%h %ad | %an: %s']);
 		}
-		case 'git_map_diff': {
+		case 'gitnext_diff': {
 			const commit = typeof args.commit === 'string' ? args.commit.trim() : '';
 			if (commit !== '') {
 				if (!/^[0-9a-fA-F]{4,64}$/.test(commit)) {
@@ -107,7 +107,7 @@ export async function handleMcpToolCall(repo: string, name: string, args: Record
 			}
 			return execGitReadOnly(repo, ['diff', 'HEAD', '--']);
 		}
-		case 'git_map_branches':
+		case 'gitnext_branches':
 			return execGitReadOnly(repo, ['branch', '-a', '-v', '--no-abbrev']);
 		default:
 			throw new Error('Unknown tool: ' + name);
@@ -138,7 +138,7 @@ export function startMcpStdioServer(repo: string): void {
 					result: {
 						protocolVersion: '2024-11-05',
 						capabilities: { tools: {} },
-						serverInfo: { name: 'git-map-mcp', version: resolveMcpVersion() }
+						serverInfo: { name: 'gitnext-mcp', version: resolveMcpVersion() }
 					}
 				});
 			} else if (req.method === 'tools/list') {

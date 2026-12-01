@@ -44,6 +44,7 @@ import { Logger } from '../logger';
 import { computeGuardRiskScore, scanRepoWorkingTreeForIssues } from '../preCommitGuard';
 import { collectLaunchpadItems } from '../prLaunchpad';
 import { clearPrStatusCache, setHostingSecretStorage } from '../prStatusIntegration';
+import { migrateLegacyDataDir, migrateLegacyKeysInDataDir } from '../legacyName';
 import { parseRebaseTodoDocument, RebaseTodoEntry, serializeRebaseTodoDocument } from '../rebaseTodoCustomEditor';
 import { loadRepoInsightsData } from '../repoInsights';
 import {
@@ -54,7 +55,7 @@ import {
 } from '../platform/hostBridge';
 import * as vscode from '../platform/vscode';
 import {
-  dispatchMessageToGitMapPanel,
+  dispatchMessageToGitNextPanel,
   dispatchMessageToPanel,
   disposeStandalonePanel,
   getAllStandaloneSettings,
@@ -72,7 +73,7 @@ import { RemoveFromHistory } from '../removeFromHistory';
 import { RepoFileWatcher } from '../repoFileWatcher';
 import { RepoManager } from '../repoManager';
 import { findGit, getPathFromStr, getRepoName, GitExecutable } from '../utils';
-import { EventEmitter as GitMapEventEmitter } from '../utils/event';
+import { EventEmitter as GitNextEventEmitter } from '../utils/event';
 import { fsmRegistry } from '../utils/fsm';
 import { VisualFileHistory } from '../visualFileHistory';
 import { AiAssistantService } from './aiAssistantService';
@@ -108,7 +109,7 @@ export interface DesktopNativeHooks {
   trashItem?: (fullPath: string) => Promise<void>;
 }
 
-export interface GitMapServerOptions {
+export interface GitNextServerOptions {
   port?: number;
   host?: string;
   dataDir?: string;
@@ -131,7 +132,7 @@ const MIME_TYPES: { [ext: string]: string } = {
   '.ico': 'image/x-icon'
 };
 
-const SESSION_COOKIE_NAME = 'gitmap_session';
+const SESSION_COOKIE_NAME = 'gitnext_session';
 
 const SHELL_CSP = [
   "default-src 'self'",
@@ -172,7 +173,7 @@ function isSafeRelativeCommitPath(relPath: string): boolean {
   return segs.every((s) => s.length > 0 && s !== '.' && s !== '..');
 }
 
-export class GitMapServer {
+export class GitNextServer {
   private readonly rootDir: string;
   private readonly dataDir: string;
   private readonly host: string;
@@ -206,16 +207,18 @@ export class GitMapServer {
   public terminalManager!: TerminalManager;
   private actualPort: number = 0;
 
-  constructor(private readonly options: GitMapServerOptions = {}) {
+  constructor(private readonly options: GitNextServerOptions = {}) {
     this.rootDir = path.resolve(__dirname, '..', '..');
-    this.dataDir = options.dataDir || process.env.GITMAP_DATA_DIR || path.join(os.homedir(), '.gitmap');
+    this.dataDir = options.dataDir || process.env.GITNEXT_DATA_DIR || path.join(os.homedir(), '.gitnext');
+    if (!options.dataDir && !process.env.GITNEXT_DATA_DIR) migrateLegacyDataDir(this.dataDir);
+    else migrateLegacyKeysInDataDir(this.dataDir);
     this.host = options.host || '127.0.0.1';
     this.requestedPort = typeof options.port === 'number' ? options.port : 3847;
     this.desktopHooks = options.desktopHooks || {};
     // Non-loopback bindings ALWAYS enforce token authentication so LAN/public interfaces are never exposed
     this.authEnabled = !this.isLoopbackBinding() || !!options.requireAuth || typeof options.authToken === 'string';
     this.authToken = options.authToken || crypto.randomBytes(32).toString('hex');
-    this.sessionSecret = crypto.createHmac('sha256', this.authToken).update('gitmap-session-v1').digest('hex');
+    this.sessionSecret = crypto.createHmac('sha256', this.authToken).update('gitnext-session-v1').digest('hex');
   }
 
   public setDesktopHooks(hooks: DesktopNativeHooks) {
@@ -286,7 +289,7 @@ export class GitMapServer {
     this.setupHostBridge();
 
     this.logger = new Logger();
-    const gitExecEmitter = new GitMapEventEmitter<GitExecutable>();
+    const gitExecEmitter = new GitNextEventEmitter<GitExecutable>();
     this.extensionState = new ExtensionState(context, gitExecEmitter.subscribe);
 
     const foundGit = await findGit(this.extensionState).then((exe) => exe, () => null);
@@ -295,7 +298,7 @@ export class GitMapServer {
       this.logger.log(`Using Git: ${foundGit.path} (${foundGit.version})`);
     }
 
-    const configChangeEmitter = new GitMapEventEmitter<vscode.ConfigurationChangeEvent>();
+    const configChangeEmitter = new GitNextEventEmitter<vscode.ConfigurationChangeEvent>();
     vscode.workspace.onDidChangeConfiguration((e) => configChangeEmitter.emit(e));
 
     this.dataSource = new DataSource(foundGit, configChangeEmitter.subscribe, gitExecEmitter.subscribe, this.logger);
@@ -320,9 +323,9 @@ export class GitMapServer {
     new FileTimeMachine(this.dataSource, this.repoManager, this.logger);
 
     // Register cross-component commands
-    vscode.commands.registerCommand('git-map.ai.setApiKey', (key?: unknown) => setApiKey(key));
-    vscode.commands.registerCommand('git-map.ai.clearApiKey', () => clearApiKey());
-    vscode.commands.registerCommand('git-map.viewCommitInGitMap', (repo: string, hash: string) => {
+    vscode.commands.registerCommand('gitnext.ai.setApiKey', (key?: unknown) => setApiKey(key));
+    vscode.commands.registerCommand('gitnext.ai.clearApiKey', () => clearApiKey());
+    vscode.commands.registerCommand('gitnext.viewCommitInGitNext', (repo: string, hash: string) => {
       if (typeof repo === 'string' && typeof hash === 'string') {
         this.openViewTo({
           repo,
@@ -331,7 +334,7 @@ export class GitMapServer {
         this.broadcast({ type: 'shell:focusGraphTab' });
       }
     });
-    vscode.commands.registerCommand('git-map.viewFileHistory', async (uri: vscode.Uri) => {
+    vscode.commands.registerCommand('gitnext.viewFileHistory', async (uri: vscode.Uri) => {
       const fsP = uri.fsPath.replace(/\\/g, '/');
       const found = await this.repoManager.getRepoAndPathOfFile(fsP);
       if (found) {
@@ -683,7 +686,7 @@ export class GitMapServer {
       return;
     }
 
-    if (pathname === '/webview/git-map') {
+    if (pathname === '/webview/gitnext') {
       this.ensureGraphViewCreated();
       const html = hostBridge.getGraphHtml();
       res.writeHead(200, {
@@ -1067,7 +1070,7 @@ export class GitMapServer {
       }
 
       if (msg.type === 'graph:request' && msg.payload) {
-        dispatchMessageToGitMapPanel(msg.payload);
+        dispatchMessageToGitNextPanel(msg.payload);
         return;
       }
 
@@ -1647,12 +1650,12 @@ export class GitMapServer {
 
       /* History Rewrite Maintenance Commands */
       case 'history:restoreBackup': {
-        await vscode.commands.executeCommand('git-map.restoreHistoryBackup');
+        await vscode.commands.executeCommand('gitnext.restoreHistoryBackup');
         return { ok: true };
       }
 
       case 'history:cleanUp': {
-        await vscode.commands.executeCommand('git-map.cleanUpRemovedFiles');
+        await vscode.commands.executeCommand('gitnext.cleanUpRemovedFiles');
         return { ok: true };
       }
 
@@ -2126,7 +2129,7 @@ export class GitMapServer {
           const checkTruncated = existing.length > MAX_WRITE_CHECK_BYTES;
           const checkSlice = checkTruncated ? existing.subarray(0, MAX_WRITE_CHECK_BYTES) : existing;
           if (isNonUtf8TextBuffer(checkSlice, checkTruncated)) {
-            throw new Error('This file isn\'t UTF-8 encoded (e.g. GBK or UTF-16); saving from GitMap would corrupt it. Edit it in an editor that keeps its encoding.');
+            throw new Error('This file isn\'t UTF-8 encoded (e.g. GBK or UTF-16); saving from GitNext would corrupt it. Edit it in an editor that keeps its encoding.');
           }
         }
         if (repo) {
@@ -2245,7 +2248,7 @@ export class GitMapServer {
       }
 
       case 'file:visualHistory': {
-        await vscode.commands.executeCommand('git-map.visualFileHistory', {
+        await vscode.commands.executeCommand('gitnext.visualFileHistory', {
           repo: String(params.repo || ''),
           filePath: String(params.filePath || ''),
           commitHash: params.commitHash ? String(params.commitHash) : undefined
@@ -2254,7 +2257,7 @@ export class GitMapServer {
       }
 
       case 'file:timeMachine': {
-        await vscode.commands.executeCommand('git-map.fileTimeMachine', {
+        await vscode.commands.executeCommand('gitnext.fileTimeMachine', {
           repo: String(params.repo || ''),
           filePath: String(params.filePath || ''),
           commitHash: params.commitHash ? String(params.commitHash) : undefined
@@ -2528,13 +2531,13 @@ export class GitMapServer {
       case 'ai:quickSwitch': {
         const updates: Record<string, unknown> = {};
         if (typeof params.provider === 'string' && params.provider.trim()) {
-          updates['git-map.ai.provider'] = params.provider.trim();
+          updates['gitnext.ai.provider'] = params.provider.trim();
         }
         if (typeof params.model === 'string') {
-          updates['git-map.ai.model'] = params.model.trim();
+          updates['gitnext.ai.model'] = params.model.trim();
         }
         if (typeof params.baseUrl === 'string') {
-          updates['git-map.ai.baseUrl'] = params.baseUrl.trim();
+          updates['gitnext.ai.baseUrl'] = params.baseUrl.trim();
         }
         if (Object.keys(updates).length > 0) {
           await updateStandaloneSettingsBatch(updates);
@@ -2871,7 +2874,7 @@ export class GitMapServer {
         const repo = String(params.repo || this.extensionState.getLastActiveRepo() || '') || null;
         const defaultAgent = getConfig(repo || undefined).defaultCodingAgent;
         const agents = await detectCodingAgents(repo, defaultAgent);
-        return { agents, defaultAgent, mcpCliCommand: `gitmap --mcp${repo ? ' --repo ' + JSON.stringify(repo) : ''}` };
+        return { agents, defaultAgent, mcpCliCommand: `gitnext --mcp${repo ? ' --repo ' + JSON.stringify(repo) : ''}` };
       }
 
       case 'agents:toggleMcp': {
@@ -2914,7 +2917,7 @@ export class GitMapServer {
         return collectLaunchpadItems(this.dataSource, repos, !!params.force);
       }
 
-      /* vscode-git-map 2.9: Explain Changes, Inspect & Files Treemap */
+      /* vscode-gitnext 2.9: Explain Changes, Inspect & Files Treemap */
       case 'explain:choices': {
         const repo = String(params.repo || this.extensionState.getLastActiveRepo() || '');
         if (!repo) throw new Error('No active repository selected.');
@@ -2947,7 +2950,7 @@ export class GitMapServer {
 
       case 'inspect:line': {
         const repo = String(params.repo || '');
-        if (!repo) throw new Error('This file isn\'t in a Git repository known to Git Map.');
+        if (!repo) throw new Error('This file isn\'t in a Git repository known to GitNext.');
         const commit = params.commit && params.commit !== '*' ? String(params.commit) : null;
         return this.insightsV29.inspectLine(repo, String(params.filePath || ''), Number(params.line) || 0, commit);
       }
@@ -3085,10 +3088,10 @@ export class GitMapServer {
   private getLauncherSettings(): LauncherSettings {
     const s = getAllStandaloneSettings();
     return {
-      terminalApp: typeof s['gitmap.terminal.app'] === 'string' ? s['gitmap.terminal.app'] : undefined,
-      terminalCustomCommand: typeof s['gitmap.terminal.customCommand'] === 'string' ? s['gitmap.terminal.customCommand'] : undefined,
-      editorApp: typeof s['gitmap.editor.app'] === 'string' ? s['gitmap.editor.app'] : undefined,
-      editorCustomCommand: typeof s['gitmap.editor.customCommand'] === 'string' ? s['gitmap.editor.customCommand'] : undefined
+      terminalApp: typeof s['gitnext.terminal.app'] === 'string' ? s['gitnext.terminal.app'] : undefined,
+      terminalCustomCommand: typeof s['gitnext.terminal.customCommand'] === 'string' ? s['gitnext.terminal.customCommand'] : undefined,
+      editorApp: typeof s['gitnext.editor.app'] === 'string' ? s['gitnext.editor.app'] : undefined,
+      editorCustomCommand: typeof s['gitnext.editor.customCommand'] === 'string' ? s['gitnext.editor.customCommand'] : undefined
     };
   }
 

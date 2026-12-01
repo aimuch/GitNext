@@ -23,17 +23,18 @@
     <line x1="512" y1="160" x2="512" y2="864"/>
     <line x1="688" y1="160" x2="688" y2="864"/>
   </g>
-  <g filter="url(#softShadow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 316 216 L 316 808" stroke="#38bdf8" stroke-width="54"/>
-    <path d="M 216 512 L 512 512 L 708 708 L 708 808" stroke="#fbbf24" stroke-width="54"/>
-    <path d="M 316 708 L 512 512 L 708 316 L 708 216" stroke="#fb7185" stroke-width="54"/>
+  <g filter="url(#softShadow)" fill="none" stroke-width="54" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 316 708 L 316 316" stroke="#38bdf8"/>
+    <path d="M 316 316 L 708 708" stroke="#fb7185"/>
+    <path d="M 708 708 L 708 236" stroke="#fbbf24"/>
+    <path d="M 622 310 L 708 224 L 794 310" stroke="#fbbf24"/>
   </g>
   <g filter="url(#softShadow)">
-    <circle cx="316" cy="316" r="40" fill="#14151a" stroke="#38bdf8" stroke-width="26"/>
-    <circle cx="316" cy="708" r="40" fill="#14151a" stroke="#fb7185" stroke-width="26"/>
-    <circle cx="708" cy="316" r="40" fill="#14151a" stroke="#fb7185" stroke-width="26"/>
-    <circle cx="708" cy="708" r="40" fill="#14151a" stroke="#fbbf24" stroke-width="26"/>
-    <circle cx="512" cy="512" r="68" fill="#14151a" stroke="#f8fafc" stroke-width="34"/>
-    <circle cx="512" cy="512" r="24" fill="#f8fafc"/>
+    <circle cx="316" cy="708" r="40" fill="#14151a" stroke="#38bdf8" stroke-width="26"/>
+    <circle cx="512" cy="512" r="40" fill="#14151a" stroke="#fb7185" stroke-width="26"/>
+    <circle cx="316" cy="316" r="64" fill="#14151a" stroke="#f8fafc" stroke-width="32"/>
+    <circle cx="316" cy="316" r="22" fill="#f8fafc"/>
+    <circle cx="708" cy="708" r="64" fill="#14151a" stroke="#f8fafc" stroke-width="32"/>
+    <circle cx="708" cy="708" r="22" fill="#f8fafc"/>
   </g>
 </svg>

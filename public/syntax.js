@@ -1,5 +1,5 @@
 /*
- * GitMap syntax highlighting for the built-in Diff & File viewers.
+ * GitNext syntax highlighting for the built-in Diff & File viewers.
  *
  * A whole side of a file is highlighted at once with highlight.js (so multi-line comments, strings & template literals are
  * coloured correctly), then split into per-line runs of { text, cls }. When rendering a line, the syntax runs are merged with
@@ -172,7 +172,7 @@
     return out;
   }
 
-  window.GitMapSyntax = {
+  window.GitNextSyntax = {
     languageForPath: languageForPath,
     highlightToLines: highlightToLines,
     renderLine: renderLine,

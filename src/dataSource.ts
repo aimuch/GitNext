@@ -51,7 +51,7 @@ const GPG_STATUS_CODE_PARSING_DETAILS: Readonly<{ [statusCode: string]: GpgStatu
 };
 
 /**
- * Interfaces Git Map with the Git executable to provide all Git integrations.
+ * Interfaces GitNext with the Git executable to provide all Git integrations.
  */
 export class DataSource extends Disposable {
 	private readonly logger: Logger;
@@ -67,10 +67,10 @@ export class DataSource extends Disposable {
 	private readonly rebaseDirectories: { [repo: string]: string[] } = {}; // The temporary directories of the interactive rebases run in each repository
 
 	/**
-	 * Creates the Git Map Data Source.
-	 * @param gitExecutable The Git executable available to Git Map at startup.
-	 * @param onDidChangeGitExecutable The Event emitting the Git executable for Git Map to use.
-	 * @param logger The Git Map Logger instance.
+	 * Creates the GitNext Data Source.
+	 * @param gitExecutable The Git executable available to GitNext at startup.
+	 * @param onDidChangeGitExecutable The Event emitting the Git executable for GitNext to use.
+	 * @param logger The GitNext Logger instance.
 	 */
 	constructor(gitExecutable: GitExecutable | null, onDidChangeConfiguration: Event<vscode.ConfigurationChangeEvent>, onDidChangeGitExecutable: Event<GitExecutable>, logger: Logger) {
 		super();
@@ -84,13 +84,13 @@ export class DataSource extends Disposable {
 		this.registerDisposables(
 			onDidChangeConfiguration((event) => {
 				if (
-					event.affectsConfiguration('git-map.date.type') || event.affectsConfiguration('git-map.dateType') ||
-					event.affectsConfiguration('git-map.repository.commits.showSignatureStatus') || event.affectsConfiguration('git-map.showSignatureStatus') ||
-					event.affectsConfiguration('git-map.repository.useMailmap') || event.affectsConfiguration('git-map.useMailmap')
+					event.affectsConfiguration('gitnext.date.type') || event.affectsConfiguration('gitnext.dateType') ||
+					event.affectsConfiguration('gitnext.repository.commits.showSignatureStatus') || event.affectsConfiguration('gitnext.showSignatureStatus') ||
+					event.affectsConfiguration('gitnext.repository.useMailmap') || event.affectsConfiguration('gitnext.useMailmap')
 				) {
 					this.generateGitCommandFormats();
 				}
-				if (event.affectsConfiguration('git-map.advanced.maxConcurrentGitProcesses')) {
+				if (event.affectsConfiguration('gitnext.advanced.maxConcurrentGitProcesses')) {
 					const nextCfg = getConfig();
 					if (nextCfg && typeof nextCfg.maxConcurrentGitProcesses === 'number') {
 						this.scheduler.setMaxConcurrent(nextCfg.maxConcurrentGitProcesses);
@@ -417,7 +417,7 @@ export class DataSource extends Disposable {
 	}
 
 	/**
-	 * Get various Git config variables for a repository that are consumed by the Git Map View.
+	 * Get various Git config variables for a repository that are consumed by the GitNext View.
 	 * @param repo The path of the repository.
 	 * @param remotes An array of known remotes.
 	 * @returns The config data.
@@ -2141,7 +2141,7 @@ export class DataSource extends Disposable {
 	}
 
 	/**
-	 * Get the arguments that specify the revisions (branches, tags, remotes, etc.) of the commits shown in the Git Map View.
+	 * Get the arguments that specify the revisions (branches, tags, remotes, etc.) of the commits shown in the GitNext View.
 	 * @param branches The list of branch heads to display, or NULL (show all).
 	 * @param includeTags Include commits only referenced by tags.
 	 * @param includeRemotes Include remote branches.
@@ -2393,8 +2393,8 @@ export class DataSource extends Disposable {
 	private realRepoCache: { [repoRoot: string]: string } = {};
 
 	/**
-	 * Get the options of `git blame` set by the Extension Settings: ignoring changes to whitespace (`git-map.blame.ignoreWhitespace`),
-	 * and the file listing the commits to ignore (`git-map.blame.ignoreRevsFile`, used if it exists inside the repository).
+	 * Get the options of `git blame` set by the Extension Settings: ignoring changes to whitespace (`gitnext.blame.ignoreWhitespace`),
+	 * and the file listing the commits to ignore (`gitnext.blame.ignoreRevsFile`, used if it exists inside the repository).
 	 * @param repo The path of the repository.
 	 * @returns The options.
 	 */
@@ -2745,7 +2745,7 @@ export class DataSource extends Disposable {
 				parsingDetails = GPG_STATUS_CODE_PARSING_DETAILS[records[i][1]];
 				if (parsingDetails) {
 					if (signature !== null) {
-						throw new Error('Multiple Signatures Exist: As Git currently doesn\'t support them, nor does Git Map (for consistency).');
+						throw new Error('Multiple Signatures Exist: As Git currently doesn\'t support them, nor does GitNext (for consistency).');
 					} else {
 						signature = {
 							status: parsingDetails.status,
@@ -2896,7 +2896,7 @@ export class DataSource extends Disposable {
 	}
 
 	/**
-	 * Rebase the current branch of a repository interactively, as chosen in the Rebase Editor of the Git Map View: the commits are rebased
+	 * Rebase the current branch of a repository interactively, as chosen in the Rebase Editor of the GitNext View: the commits are rebased
 	 * in the order of the todo list (picked, reworded with a new message, squashed or fixed up into the previous commit, or dropped). No
 	 * editor is opened by Git: the todo list is written by the sequence editor, and the messages of squashed commits are combined.
 	 * @param repo The path of the repository.
@@ -2919,7 +2919,7 @@ export class DataSource extends Disposable {
 				}
 			});
 			// Create temp directory first so we know exact paths for message files
-			const directory = await createRepoTempFiles(repo, 'git-map-rebase-', tempFiles);
+			const directory = await createRepoTempFiles(repo, 'gitnext-rebase-', tempFiles);
 			(this.rebaseDirectories[repo] = this.rebaseDirectories[repo] || []).push(directory);
 			const finalTodoLines: string[] = [];
 			todo.forEach((item, index) => {
@@ -3207,10 +3207,10 @@ export class DataSource extends Disposable {
 	}
 
 	/**
-	 * Run a Git command (typically for a Git Map View action).
+	 * Run a Git command (typically for a GitNext View action).
 	 * @param args The arguments to pass to Git.
 	 * @param repo The repository to run the command in.
-	 * @returns The returned ErrorInfo (suitable for being sent to the Git Map View).
+	 * @returns The returned ErrorInfo (suitable for being sent to the GitNext View).
 	 */
 	private runGitCommand(args: string[], repo: string): Promise<ErrorInfo> {
 		return this._spawnGit(args, repo, () => null).catch((errorMessage: string) => errorMessage);

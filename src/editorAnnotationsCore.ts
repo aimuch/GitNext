@@ -3,7 +3,7 @@ import { DataSource } from './dataSource';
 import { runGit } from './historyRewrite';
 import { getLanguage, t } from './l10n';
 import { getCachedRepoPullRequestBadges } from './prStatusIntegration';
-import { CommitOrdering, GitFileBlame, GitLineBlame, GitMapModeConfig } from './types';
+import { CommitOrdering, GitFileBlame, GitLineBlame, GitNextModeConfig } from './types';
 import { abbrevCommit, getRelativeTimeDiff, getRepoName } from './utils';
 
 /* 1. File Heatmap Buckets */
@@ -337,7 +337,7 @@ export async function buildScmGroupedViewData(
 			id: 'searchAndCompare',
 			title: t('Search & Compare'),
 			items: [
-				{ id: 'search', label: t('Search Commits in Git Map'), description: getRepoName(repo), action: { type: 'openFind' } },
+				{ id: 'search', label: t('Search Commits in GitNext'), description: getRepoName(repo), action: { type: 'openFind' } },
 				{ id: 'branchDashboard', label: t('Branch Lifecycle Dashboard'), description: t('Compare & Manage Branches'), action: { type: 'openBranchDashboard' } },
 				{ id: 'insights', label: t('Repository Insights & Hotspots'), description: t('Churn, Silos & Co-change'), action: { type: 'openInsights' } }
 			]
@@ -419,7 +419,7 @@ export function extractTerminalLinks(line: string, knownRefs: ReadonlySet<string
 				text: full,
 				fromRef: left,
 				toRef: right,
-				tooltip: t('Open comparison {0} in Git Map', full)
+				tooltip: t('Open comparison {0} in GitNext', full)
 			});
 		}
 		if (match.index === RANGE_REGEX.lastIndex) RANGE_REGEX.lastIndex++;
@@ -437,7 +437,7 @@ export function extractTerminalLinks(line: string, knownRefs: ReadonlySet<string
 				length: hash.length,
 				kind: 'commit',
 				text: hash,
-				tooltip: t('Open commit {0} in Git Map', hash)
+				tooltip: t('Open commit {0} in GitNext', hash)
 			});
 		}
 		if (match.index === HASH_REGEX.lastIndex) HASH_REGEX.lastIndex++;
@@ -456,7 +456,7 @@ export function extractTerminalLinks(line: string, knownRefs: ReadonlySet<string
 					length: ref.length,
 					kind: 'ref',
 					text: ref,
-					tooltip: t('Open ref "{0}" in Git Map', ref)
+					tooltip: t('Open ref "{0}" in GitNext', ref)
 				});
 				if (match.index === refPattern.lastIndex) refPattern.lastIndex++;
 			}
@@ -478,7 +478,7 @@ export function extractTerminalLinks(line: string, knownRefs: ReadonlySet<string
 
 /* 6. Editor Modes & File Annotations Snapshot */
 
-export function getBuiltInModes(): GitMapModeConfig[] {
+export function getBuiltInModes(): GitNextModeConfig[] {
 	return [
 		{ name: 'default', description: t('Use configured editor annotation settings') },
 		{ name: 'zen', description: t('Hide all editor Git annotations for distraction-free coding'), annotations: 'off', codeLens: false, currentLine: false, statusBar: false, hovers: false },

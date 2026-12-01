@@ -1,9 +1,9 @@
-/* GitMap v2.8 Ported Workbench Modals, Launchpad Pill, SCM Explorer & Companion Router */
+/* GitNext v2.8 Ported Workbench Modals, Launchpad Pill, SCM Explorer & Companion Router */
 (function () {
   'use strict';
 
-  const getApp = () => window.GitMapApp;
-  const getFeat = () => window.GitMapFeatures;
+  const getApp = () => window.GitNextApp;
+  const getFeat = () => window.GitNextFeatures;
   const T = (zh, en) => (getApp()?.state?.lang === 'en' ? en : zh);
   const esc = (s) => getApp() ? getApp().escapeHtml(s) : String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -34,10 +34,10 @@
     if (!app || !pill) return;
     const s = app.state.settings || {};
     const repos = Object.keys(app.state.repos || {});
-    const indicatorOn = s['git-map.launchpad.indicator.enabled'] !== false;
-    const prsOn = s['git-map.pullRequests.enabled'] !== false && s['git-map.integrations.pullRequestStatus.enabled'] !== false;
-    const rawGroups = Array.isArray(s['git-map.launchpad.indicator.groups'])
-      ? s['git-map.launchpad.indicator.groups']
+    const indicatorOn = s['gitnext.launchpad.indicator.enabled'] !== false;
+    const prsOn = s['gitnext.pullRequests.enabled'] !== false && s['gitnext.integrations.pullRequestStatus.enabled'] !== false;
+    const rawGroups = Array.isArray(s['gitnext.launchpad.indicator.groups'])
+      ? s['gitnext.launchpad.indicator.groups']
       : ['mergeable', 'blocked', 'needsReview', 'followUp'];
     const groupTotal = rawGroups.reduce((acc, g) => acc + (Number(counts[g]) || 0), 0);
     if (repos.length === 0 || !indicatorOn || !prsOn || (counts.total <= 0 && groupTotal <= 0)) {
@@ -45,10 +45,10 @@
       pill.classList.remove('gm-lp-error', 'gm-lp-warning');
       return;
     }
-    const colorful = s['git-map.ui.iconColorStyle'] === 'colorful';
-    const useColors = s['git-map.launchpad.indicator.useColors'] !== false || colorful;
-    const iconMode = String(s['git-map.launchpad.indicator.icon'] || 'default');
-    const labelMode = String(s['git-map.launchpad.indicator.label'] || 'item');
+    const colorful = s['gitnext.ui.iconColorStyle'] === 'colorful';
+    const useColors = s['gitnext.launchpad.indicator.useColors'] !== false || colorful;
+    const iconMode = String(s['gitnext.launchpad.indicator.icon'] || 'default');
+    const labelMode = String(s['gitnext.launchpad.indicator.label'] || 'item');
     const topGroup = rawGroups.includes('blocked') && counts.blocked > 0 ? 'blocked'
       : rawGroups.includes('needsReview') && counts.needsReview > 0 ? 'needsReview'
         : rawGroups.includes('mergeable') && counts.mergeable > 0 ? 'mergeable'
@@ -90,7 +90,7 @@
     if (!app || !pill) return;
     const s = app.state.settings || {};
     const repos = Object.keys(app.state.repos || {});
-    if (repos.length === 0 || s['git-map.pullRequests.enabled'] === false || s['git-map.launchpad.indicator.enabled'] === false || s['git-map.integrations.pullRequestStatus.enabled'] === false) {
+    if (repos.length === 0 || s['gitnext.pullRequests.enabled'] === false || s['gitnext.launchpad.indicator.enabled'] === false || s['gitnext.integrations.pullRequestStatus.enabled'] === false) {
       pill.classList.add('hidden');
       pill.classList.remove('gm-lp-error', 'gm-lp-warning');
       return;
@@ -242,7 +242,7 @@
     const app = getApp();
     const feat = getFeat();
     const { bodyEl, isCurrent } = feat.openFeatureModal({
-      title: T('🧭 Git Map 全景源代码管理视图 (11 分组)', '🧭 Git Map Grouped SCM Explorer (11 Sections)'),
+      title: T('🧭 GitNext 全景源代码管理视图 (11 分组)', '🧭 GitNext Grouped SCM Explorer (11 Sections)'),
       sub: app.parseRepoDisplay(repo).fullDisplay,
       badge: 'SCM',
       wide: true
@@ -744,7 +744,7 @@
       <div class="gm-v28-form">
         <label>${esc(T('任务单号 / Issue ID', 'Issue / Ticket ID'))}<input type="text" id="swIssueId" value="${esc(args?.id || '')}" placeholder="PROJ-123 / #42" /></label>
         <label>${esc(T('简短描述 (自动转为分支 Slug)', 'Short Title (slugified automatically)'))}<input type="text" id="swIssueTitle" value="${esc(args?.title || '')}" placeholder="support oauth2 pkce login" /></label>
-        <label>${esc(T('分支命名模板 (git-map.startWork.branchNameFormat)', 'Branch Template'))}<input type="text" id="swTemplate" value="${esc(initPreview.template)}" /></label>
+        <label>${esc(T('分支命名模板 (gitnext.startWork.branchNameFormat)', 'Branch Template'))}<input type="text" id="swTemplate" value="${esc(initPreview.template)}" /></label>
         <label>${esc(T('基线提交或分支', 'Base Branch / Commit'))}<input type="text" id="swBase" value="${esc(args?.baseCommit || 'HEAD')}" /></label>
         <label>${esc(T('最终分支名预览（可手动微调）', 'Final Branch Name'))}<input type="text" id="swFinalBranch" value="${esc(args?.id ? initPreview.branchName : '')}" /></label>
         <div class="gm-v28-form-footer">
@@ -804,7 +804,7 @@
     ]);
     if (!isCurrent()) return;
     const defaultTarget = args?.targetRef || (refsRes.branches || []).find((b) => ['origin/main', 'main', 'origin/master', 'master'].includes(b)) || 'main';
-    const initThresh = Number(app.state.settings['git-map.ai.autoRebaseConfidenceThreshold'] ?? 0.75);
+    const initThresh = Number(app.state.settings['gitnext.ai.autoRebaseConfidenceThreshold'] ?? 0.75);
 
     bodyEl.innerHTML = `
       <div class="gm-v28-form">
@@ -876,8 +876,8 @@
       try {
         const res = await app.rpc('ai:explainRegression', { repo, commitHash, lang: app.state.lang === 'en' ? 'en' : 'zh' });
         if (!isCurrent()) return;
-        host.innerHTML = window.GitMapEditorPreview?.renderMarkdownHtml
-          ? `<div class="gm-md-body">${window.GitMapEditorPreview.renderMarkdownHtml(res.markdown)}</div>`
+        host.innerHTML = window.GitNextEditorPreview?.renderMarkdownHtml
+          ? `<div class="gm-md-body">${window.GitNextEditorPreview.renderMarkdownHtml(res.markdown)}</div>`
           : `<pre class="gm-rebase-raw-pre">${esc(res.markdown)}</pre>`;
       } catch (err) {
         if (isCurrent()) host.innerHTML = `<div class="scm-empty error-text">${esc(err.message)}</div>`;
@@ -976,7 +976,7 @@
         bodyEl.innerHTML = `
           <div class="gm-v28-card" style="margin-bottom:10px">
             <div class="gm-v28-card-main">
-              <div class="gm-v28-card-title"><strong>GitMap Headless MCP Server</strong></div>
+              <div class="gm-v28-card-title"><strong>GitNext Headless MCP Server</strong></div>
               <div class="gm-v28-card-meta"><code>${esc(res.mcpCliCommand)}</code></div>
             </div>
             <div class="gm-v28-card-actions">
@@ -1093,8 +1093,8 @@
   function openCompanionFeature(payload) {
     if (!payload || !payload.feature) return;
     const app = getApp();
-    // Features ported from vscode-git-map 2.9 (Explain Changes, Inspect, Files Treemap, ...)
-    if (window.GitMapV29 && window.GitMapV29.openV29CompanionFeature(payload)) return;
+    // Features ported from vscode-gitnext 2.9 (Explain Changes, Inspect, Files Treemap, ...)
+    if (window.GitNextV29 && window.GitNextV29.openV29CompanionFeature(payload)) return;
     const feat = getFeat();
     if (payload.repo && app?.state?.repos?.[payload.repo]) {
       app.state.activeRepo = payload.repo;
@@ -1112,9 +1112,9 @@
       case 'reflogExplorer': feat?.openReflogModal(); break;
       case 'conflictAssistant': feat?.openConflictResolverTab(); break;
       case 'branchDashboard': openBranchDashboardModal(); break;
-      case 'submoduleManager': window.GitMapRemoteAndGitUI?.openSubmodulesLfsModal(); break;
+      case 'submoduleManager': window.GitNextRemoteAndGitUI?.openSubmodulesLfsModal(); break;
       case 'repoInsights': openRepoInsightsModal(); break;
-      case 'multiRepoOverview': window.GitMapRemoteAndGitUI?.openMultiRepoDashboardModal(); break;
+      case 'multiRepoOverview': window.GitNextRemoteAndGitUI?.openMultiRepoDashboardModal(); break;
       case 'checkoutPullRequest':
       case 'openLaunchpad': openLaunchpadModal(); break;
       case 'checkRepoHealth': openRepoMaintenanceModal(); break;
@@ -1162,9 +1162,9 @@
       { label: T('🚀 从任务单创建工作分支 (Start Work)', '🚀 Start Work from Issue'), fn: () => openStartWorkModal() },
       { label: T('🤖 AI 自动变基与一键回滚', '🤖 AI Auto-Rebase & Undo'), fn: () => openAiAutoRebaseModal() },
       { label: T('🔬 AI 回归缺陷根因定位', '🔬 AI Explain Regression'), fn: () => openAiExplainRegressionModal() },
-      { label: T('✨ 用 AI 解释更改（工作区 / 分支 / 贮藏 / 未推送）', '✨ Explain Changes with AI'), fn: () => window.GitMapV29?.openExplainChangesModal({}) },
-      { label: T('🔍 检查提交 (Inspect)', '🔍 Inspect Commit'), fn: () => window.GitMapV29?.openInspectCommit({}) },
-      { label: T('🗺️ 文件树状图 (大小 / 修改热度)', '🗺️ Files Treemap (Size / Hotness)'), fn: () => window.GitMapV29?.openFilesTreemap({}) },
+      { label: T('✨ 用 AI 解释更改（工作区 / 分支 / 贮藏 / 未推送）', '✨ Explain Changes with AI'), fn: () => window.GitNextV29?.openExplainChangesModal({}) },
+      { label: T('🔍 检查提交 (Inspect)', '🔍 Inspect Commit'), fn: () => window.GitNextV29?.openInspectCommit({}) },
+      { label: T('🗺️ 文件树状图 (大小 / 修改热度)', '🗺️ Files Treemap (Size / Hotness)'), fn: () => window.GitNextV29?.openFilesTreemap({}) },
       { label: T('🩺 仓库健康体检与 SSH 签名验签', '🩺 Repo Health & SSH Signers'), fn: () => openRepoMaintenanceModal() },
       { label: T('🤝 编程智能体与 MCP Server 集成', '🤝 Coding Agents & MCP Server'), fn: () => openCodingAgentsModal() },
       { label: T('📝 导出 Markdown 周报 / 变更日志', '📝 Export Markdown Changelog'), fn: () => openChangelogExportModal() }
@@ -1196,7 +1196,7 @@
     if (!document.hidden) void refreshLaunchpadPill(false);
   }, 60000);
 
-  window.GitMapV28Workbench = {
+  window.GitNextV28Workbench = {
     openCompanionFeature,
     openLaunchpadModal,
     openHostingTokenDialog,

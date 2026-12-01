@@ -28,7 +28,7 @@ import {
 	EditorAnnotationsSnapshot,
 	EditorModeId,
 	FileViewType,
-	GitMapModeConfig,
+	GitNextModeConfig,
 	GitResetMode,
 	GraphConfig,
 	GraphDensity,
@@ -128,7 +128,7 @@ const VIEW_COLUMN_MAPPING: { [column: string]: vscode.ViewColumn } = {
 };
 
 /**
- * Represents the users configuration of Git Map Extension Settings.
+ * Represents the users configuration of GitNext Extension Settings.
  */
 class Config {
 	private readonly config: vscode.WorkspaceConfiguration;
@@ -136,7 +136,7 @@ class Config {
 	private static readonly KEYBINDING_REGEXP = /^CTRL\/CMD \+ [A-Z]$/;
 
 	constructor(repo?: string) {
-		this.config = vscode.workspace.getConfiguration('git-map', repo ? vscode.Uri.file(repo) : undefined);
+		this.config = vscode.workspace.getConfiguration('gitnext', repo ? vscode.Uri.file(repo) : undefined);
 	}
 
 	get commitDetailsView(): CommitDetailsViewConfig {
@@ -594,22 +594,22 @@ class Config {
 			: ['containers' as const, 'blocks' as const];
 		const parseCmd = (raw: unknown, fallback: CodeLensCommand): CodeLensCommand => {
 			if (raw === false || raw === 'none') return 'none';
-			if (raw === 'toggleFileBlame' || raw === 'git-map.toggleFileBlame') return 'toggleFileBlame';
-			if (raw === 'git-map.toggleFileHeatmap') return 'toggleFileHeatmap';
-			if (raw === 'git-map.toggleFileChanges') return 'toggleFileChanges';
-			if (raw === 'viewCommit' || raw === 'git-map.viewCommitInGitMap') return 'viewCommit';
-			if (raw === 'git-map.inspect') return 'inspect';
-			if (raw === 'git-map.openLineChanges') return 'openLineChanges';
-			if (raw === 'git-map.viewFileHistory') return 'viewFileHistory';
-			if (raw === 'openLineHistory' || raw === 'git-map.viewLineHistory') return 'openLineHistory';
+			if (raw === 'toggleFileBlame' || raw === 'gitnext.toggleFileBlame') return 'toggleFileBlame';
+			if (raw === 'gitnext.toggleFileHeatmap') return 'toggleFileHeatmap';
+			if (raw === 'gitnext.toggleFileChanges') return 'toggleFileChanges';
+			if (raw === 'viewCommit' || raw === 'gitnext.viewCommitInGitNext') return 'viewCommit';
+			if (raw === 'gitnext.inspect') return 'inspect';
+			if (raw === 'gitnext.openLineChanges') return 'openLineChanges';
+			if (raw === 'gitnext.viewFileHistory') return 'viewFileHistory';
+			if (raw === 'openLineHistory' || raw === 'gitnext.viewLineHistory') return 'openLineHistory';
 			return fallback;
 		};
 		return {
 			enabled: this.codeLensEnabled,
 			recentChangeEnabled: !!this.config.get('codeLens.recentChange.enabled', true),
-			recentChangeCommand: parseCmd(this.config.get('codeLens.recentChange.command', 'git-map.viewLineHistory'), 'openLineHistory'),
+			recentChangeCommand: parseCmd(this.config.get('codeLens.recentChange.command', 'gitnext.viewLineHistory'), 'openLineHistory'),
 			authorsEnabled: !!this.config.get('codeLens.authors.enabled', true),
-			authorsCommand: parseCmd(this.config.get('codeLens.authors.command', 'git-map.viewLineHistory'), 'openLineHistory'),
+			authorsCommand: parseCmd(this.config.get('codeLens.authors.command', 'gitnext.viewLineHistory'), 'openLineHistory'),
 			scopes: validScopes.length > 0 ? validScopes : ['containers', 'blocks'],
 			includeSingleLineSymbols: !!this.config.get('codeLens.includeSingleLineSymbols', false),
 			dateFormat: String(this.config.get('codeLens.dateFormat', '') || '')
@@ -666,7 +666,7 @@ class Config {
 	}
 
 	/**
-	 * The locale of dates: empty => the language Git Map is displayed in, "system" => the locale of the system, otherwise a language tag.
+	 * The locale of dates: empty => the language GitNext is displayed in, "system" => the locale of the system, otherwise a language tag.
 	 */
 	get defaultDateLocale(): string {
 		const v = String(this.config.get('defaultDateLocale', '') || '').trim();
@@ -674,7 +674,7 @@ class Config {
 	}
 
 	/**
-	 * Is the format of uncommitted changes (`git-map.blame.currentLine.uncommittedFormat`) used? When it isn't set explicitly, it's used
+	 * Is the format of uncommitted changes (`gitnext.blame.currentLine.uncommittedFormat`) used? When it isn't set explicitly, it's used
 	 * when the format has been set.
 	 */
 	get blameUseUncommittedFormat(): boolean {
@@ -709,7 +709,7 @@ class Config {
 	 */
 	get blameStatusBarCommand(): BlameStatusBarCommand {
 		const value = this.config.get<string>('blame.statusBar.command', 'viewLineHistory');
-		return value === 'inspect' || value === 'viewCommitInGitMap' || value === 'toggleFileBlame' || value === 'toggleFileHeatmap' || value === 'toggleFileChanges' || value === 'toggleCodeLens' || value === 'openLineChanges' || value === 'viewFileHistory' ? value : 'viewLineHistory';
+		return value === 'inspect' || value === 'viewCommitInGitNext' || value === 'toggleFileBlame' || value === 'toggleFileHeatmap' || value === 'toggleFileChanges' || value === 'toggleCodeLens' || value === 'openLineChanges' || value === 'viewFileHistory' ? value : 'viewLineHistory';
 	}
 
 	get blameStatusBarReduceFlicker(): boolean {
@@ -920,12 +920,12 @@ class Config {
 		readonly active: EditorModeId,
 		readonly statusBarEnabled: boolean,
 		readonly statusBarAlignment: 'left' | 'right',
-		readonly customModes: ReadonlyArray<GitMapModeConfig>
+		readonly customModes: ReadonlyArray<GitNextModeConfig>
 	} {
 		const active = String(this.config.get('mode.active', 'default') || 'default');
 		const rawModes = this.config.get<unknown>('modes', []);
 		const customModes = Array.isArray(rawModes)
-			? rawModes.filter((m: any): m is GitMapModeConfig => typeof m === 'object' && m !== null && typeof m.name === 'string' && m.name.trim() !== '')
+			? rawModes.filter((m: any): m is GitNextModeConfig => typeof m === 'object' && m !== null && typeof m.name === 'string' && m.name.trim() !== '')
 			: [];
 		return {
 			active: active,
@@ -957,16 +957,16 @@ class Config {
 	}
 
 	/**
-	 * Get the value of every Extension Setting contributed by Git Map (for the Settings panel), keyed by its name without `git-map.`.
+	 * Get the value of every Extension Setting contributed by GitNext (for the Settings panel), keyed by its name without `gitnext.`.
 	 */
 	get allSettingValues(): { readonly [key: string]: unknown } {
 		const values: { [key: string]: unknown } = {};
 		const api: any = vscode;
-		const extension = api.extensions && typeof api.extensions.getExtension === 'function' ? api.extensions.getExtension('aimdev.git-map') : undefined;
+		const extension = api.extensions && typeof api.extensions.getExtension === 'function' ? api.extensions.getExtension('aimdev.gitnext') : undefined;
 		const configuration = extension && extension.packageJSON && extension.packageJSON.contributes ? extension.packageJSON.contributes.configuration : undefined;
 		(Array.isArray(configuration) ? configuration : configuration ? [configuration] : []).forEach((section: { properties?: { [key: string]: unknown } }) => {
 			Object.keys(section.properties || {}).forEach((key) => {
-				if (key.startsWith('git-map.')) values[key.substring(8)] = this.config.get(key.substring(8));
+				if (key.startsWith('gitnext.')) values[key.substring(8)] = this.config.get(key.substring(8));
 			});
 		});
 		return values;
@@ -1186,7 +1186,7 @@ class Config {
 	}
 
 	/**
-	 * Get the value of the `git-map.ui.iconColorStyle` Extension Setting.
+	 * Get the value of the `gitnext.ui.iconColorStyle` Extension Setting.
 	 */
 	get iconColorStyle(): 'monochrome' | 'colorful' {
 		return this.config.get<string>('ui.iconColorStyle', 'monochrome') === 'colorful' ? 'colorful' : 'monochrome';

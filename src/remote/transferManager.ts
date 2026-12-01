@@ -11,8 +11,8 @@ import { quotePosixArg, sshManager } from './sshManager';
  *
  * - Pause / resume: a paused transfer keeps its partial file; resuming continues from the destination's current size.
  * - Cancel: stops the transfer and deletes the partially transferred file (completed files are kept, and can be undone).
- * - Undo: moves everything the transfer created into a trash folder (a local one under GitMap's data folder, or
- *   ~/.gitmap-trash on the SSH host), so it can be restored. Transfers never overwrite: a name that's taken gets a " (1)" suffix.
+ * - Undo: moves everything the transfer created into a trash folder (a local one under GitNext's data folder, or
+ *   ~/.gitnext-trash on the SSH host), so it can be restored. Transfers never overwrite: a name that's taken gets a " (1)" suffix.
  */
 
 export type TransferDirection = 'upload' | 'download';
@@ -313,7 +313,7 @@ export class TransferManager {
         job.trashDir = trash;
       } else {
         const session = await sshManager.ensureConnected(job.hostId);
-        const trash = path.posix.join(session.homeDir || '/tmp', '.gitmap-trash', job.id);
+        const trash = path.posix.join(session.homeDir || '/tmp', '.gitnext-trash', job.id);
         const moves = job.createdRoots.map((root) => `if [ -e ${quotePosixArg(root)} ]; then mv ${quotePosixArg(root)} ${quotePosixArg(trash + '/')}; fi`).join('\n');
         const res = await sshManager.execRemote(job.hostId, `mkdir -p ${quotePosixArg(trash)} && ${moves.length > 0 ? '{\n' + moves + '\n}' : 'true'}`);
         if (res.code !== 0) throw new Error(res.stderr.trim() || 'Unable to move the uploaded files to the trash.');
@@ -425,7 +425,7 @@ export class TransferManager {
     if (job.state !== 'undone' || job.trashDir === null) return;
     try {
       if (job.direction === 'download') await fs.promises.rm(job.trashDir, { recursive: true, force: true });
-      else if (job.trashDir.includes('/.gitmap-trash/')) await sshManager.execRemote(job.hostId, `rm -rf ${quotePosixArg(job.trashDir)}`);
+      else if (job.trashDir.includes('/.gitnext-trash/')) await sshManager.execRemote(job.hostId, `rm -rf ${quotePosixArg(job.trashDir)}`);
     } catch (_) {}
   }
 

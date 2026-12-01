@@ -705,7 +705,7 @@ class CdvFileView {
 					case 'locate':
 						if (window.parent && window.parent !== window) {
 							window.parent.postMessage({
-								type: 'gitmap-shell-action',
+								type: 'gitnext-shell-action',
 								action: 'locate-repo-file',
 								filePath: file.newFilePath || file.oldFilePath
 							}, window.location.origin || '*');

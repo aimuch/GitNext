@@ -1,8 +1,8 @@
-/* GitMap Advanced Git, Multi-Repo, Full-Text Search, Folder Diff & SSH Telemetry UI */
+/* GitNext Advanced Git, Multi-Repo, Full-Text Search, Folder Diff & SSH Telemetry UI */
 (function () {
   'use strict';
 
-  function getApp() { return window.GitMapApp; }
+  function getApp() { return window.GitNextApp; }
   function T(zh, en) {
     const app = getApp();
     return app && app.state && app.state.lang === 'en' ? en : zh;
@@ -14,7 +14,7 @@
 
   function openModalShell(title, subtitle, wide) {
     // Use the shared opener so the footer, icon, badge and width left by the previous feature modal are reset
-    const shared = window.GitMapFeatures && window.GitMapFeatures.openFeatureModal;
+    const shared = window.GitNextFeatures && window.GitNextFeatures.openFeatureModal;
     if (shared) {
       return shared({ title, subtitle, width: wide ? 'min(1180px, 96vw)' : 'min(880px, 94vw)' }).bodyEl;
     }
@@ -488,7 +488,7 @@
         el.addEventListener('click', () => jumpToRepo(el.getAttribute('data-repo'), () => setTimeout(() => app.openScmModal(), 180)));
       });
       contentEl.querySelectorAll('.act-lp-wt').forEach((el) => {
-        el.addEventListener('click', () => jumpToRepo(el.getAttribute('data-repo'), () => setTimeout(() => window.GitMapFeatures?.openWorktreesModal?.(), 180)));
+        el.addEventListener('click', () => jumpToRepo(el.getAttribute('data-repo'), () => setTimeout(() => window.GitNextFeatures?.openWorktreesModal?.(), 180)));
       });
     }
 
@@ -560,8 +560,8 @@
     qInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
     authInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
     body.querySelector('#gmDashFetchAllBtn').addEventListener('click', async () => {
-      if (window.GitMapFeatures && window.GitMapFeatures.fetchAllRepos) {
-        await window.GitMapFeatures.fetchAllRepos();
+      if (window.GitNextFeatures && window.GitNextFeatures.fetchAllRepos) {
+        await window.GitNextFeatures.fetchAllRepos();
         await loadStatuses();
       }
     });
@@ -1268,7 +1268,7 @@
       return;
     }
 
-    const shared = window.GitMapFeatures && window.GitMapFeatures.openFeatureModal;
+    const shared = window.GitNextFeatures && window.GitNextFeatures.openFeatureModal;
     const ui = shared
       ? shared({
           title: T('AI 提交编排器 (Commit Composer)', 'AI Commit Composer'),
@@ -1373,12 +1373,12 @@
               {
                 detail: (res.commits || []).map((c) => `${c.shortHash} ${c.subject}`).join(' · ').slice(0, 90),
                 actionLabel: T('查看 Reflog', 'View Reflog'),
-                onAction: () => window.GitMapFeatures?.openReflogModal?.()
+                onAction: () => window.GitNextFeatures?.openReflogModal?.()
               }
             );
             ui.close();
             app.activateTab('graph');
-            window.GitMapFeatures?.refreshAllStatusesAndContext?.();
+            window.GitNextFeatures?.refreshAllStatusesAndContext?.();
           } catch (err) {
             app.showToast(err.message, 'error');
             execBtn.disabled = false;
@@ -1595,11 +1595,11 @@
       return;
     }
 
-    const shared = window.GitMapFeatures && window.GitMapFeatures.openFeatureModal;
+    const shared = window.GitNextFeatures && window.GitNextFeatures.openFeatureModal;
     const ui = shared
       ? shared({
           title: T('便携式 Review Patch 补丁包', 'Portable Review Patch Bundles'),
-          subtitle: T('无需推送远程分支，即可将本地未提交改动或提交区间打包为带上下文的 .gitmap-patch.json 分享审阅并一键预检应用', 'Share uncommitted or range diffs as portable JSON bundles with metadata, dry-run check, and 3-way apply'),
+          subtitle: T('无需推送远程分支，即可将本地未提交改动或提交区间打包为带上下文的 .gitnext-patch.json 分享审阅并一键预检应用', 'Share uncommitted or range diffs as portable JSON bundles with metadata, dry-run check, and 3-way apply'),
           badge: app.parseRepoDisplay(repo).name,
           icon: app.ICONS.patch || app.ICONS.copy,
           width: 'min(920px, 95vw)',
@@ -1659,7 +1659,7 @@
 
         const renderExportResult = () => {
           if (!lastBundle) {
-            outEl.innerHTML = `<div class="gm-empty-card"><div class="gm-empty-card-title">${esc(T('生成带完整上下文的 Review Patch', 'Generate Context-Rich Review Patch'))}</div><div class="gm-empty-card-desc">${esc(T('包含分支、基准提交 SHA、改动统计、审阅备注与完整 Unified Diff，接收方在 GitMap 中粘贴即可预检并一键应用。', 'Includes branch, base SHA, stats, review note, and full unified diff so teammates can dry-run and apply in one click.'))}</div></div>`;
+            outEl.innerHTML = `<div class="gm-empty-card"><div class="gm-empty-card-title">${esc(T('生成带完整上下文的 Review Patch', 'Generate Context-Rich Review Patch'))}</div><div class="gm-empty-card-desc">${esc(T('包含分支、基准提交 SHA、改动统计、审阅备注与完整 Unified Diff，接收方在 GitNext 中粘贴即可预检并一键应用。', 'Includes branch, base SHA, stats, review note, and full unified diff so teammates can dry-run and apply in one click.'))}</div></div>`;
             return;
           }
           const b = lastBundle;
@@ -1672,13 +1672,13 @@
             <div class="gm-enh-toolbar" style="margin-bottom:8px;">
               <button type="button" id="gmPatchCopyJson" class="mini-btn primary">${app.ICONS.copy}<span>${esc(T('复制 JSON 补丁包', 'Copy Bundle JSON'))}</span></button>
               <button type="button" id="gmPatchCopyRaw" class="mini-btn">${app.ICONS.copy}<span>${esc(T('复制纯 .patch', 'Copy Raw .patch'))}</span></button>
-              <button type="button" id="gmPatchDownload" class="mini-btn">${app.ICONS.download}<span>${esc(T('下载 .gitmap-patch.json', 'Download Bundle'))}</span></button>
+              <button type="button" id="gmPatchDownload" class="mini-btn">${app.ICONS.download}<span>${esc(T('下载 .gitnext-patch.json', 'Download Bundle'))}</span></button>
             </div>
             <pre class="logs-pre" style="max-height:280px;">${esc(b.patch.slice(0, 16000))}${b.patch.length > 16000 ? '\n… (truncated preview)' : ''}</pre>
           `;
           outEl.querySelector('#gmPatchCopyJson')?.addEventListener('click', async () => {
             await navigator.clipboard.writeText(JSON.stringify(b, null, 2));
-            app.showToast(T('已复制 .gitmap-patch.json 补丁包', 'Copied patch bundle JSON'), 'info');
+            app.showToast(T('已复制 .gitnext-patch.json 补丁包', 'Copied patch bundle JSON'), 'info');
           });
           outEl.querySelector('#gmPatchCopyRaw')?.addEventListener('click', async () => {
             await navigator.clipboard.writeText(b.patch);
@@ -1689,7 +1689,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `${b.repoName || 'repo'}-${(b.branch || 'patch').replace(/[^a-z0-9_-]/gi, '_')}.gitmap-patch.json`;
+            a.download = `${b.repoName || 'repo'}-${(b.branch || 'patch').replace(/[^a-z0-9_-]/gi, '_')}.gitnext-patch.json`;
             a.click();
             URL.revokeObjectURL(url);
             app.showToast(T('已下载便携式补丁包', 'Downloaded patch bundle'), 'info');
@@ -1718,7 +1718,7 @@
             <input type="file" id="gmPatchFileInput" accept=".json,.patch,.diff,text/plain,application/json" style="font-size:12px;" />
             <button type="button" id="gmPatchInspectBtn" class="primary-btn">${esc(T('预检补丁 (git apply --check)', 'Inspect & Dry-Run'))}</button>
           </div>
-          <textarea id="gmPatchRawInput" class="scm-commit-textarea" style="min-height:130px;font-family:var(--vscode-editor-font-family);" placeholder="${esc(T('在此粘贴 .gitmap-patch.json 补丁包或标准 Unified Diff (.patch) 内容…', 'Paste .gitmap-patch.json bundle or standard unified .patch diff here…'))}"></textarea>
+          <textarea id="gmPatchRawInput" class="scm-commit-textarea" style="min-height:130px;font-family:var(--vscode-editor-font-family);" placeholder="${esc(T('在此粘贴 .gitnext-patch.json 补丁包或标准 Unified Diff (.patch) 内容…', 'Paste .gitnext-patch.json bundle or standard unified .patch diff here…'))}"></textarea>
           <div id="gmPatchInspectOut" style="margin-top:10px;"></div>
         `;
 
@@ -1776,7 +1776,7 @@
                   }
                 );
                 ui.close();
-                window.GitMapFeatures?.refreshAllStatusesAndContext?.();
+                window.GitNextFeatures?.refreshAllStatusesAndContext?.();
               } catch (err) {
                 app.showToast(err.message, 'error');
               }
@@ -1800,7 +1800,7 @@
       return;
     }
 
-    const shared = window.GitMapFeatures && window.GitMapFeatures.openFeatureModal;
+    const shared = window.GitNextFeatures && window.GitNextFeatures.openFeatureModal;
     const ui = shared
       ? shared({
           title: T('已删除文件 / 文件夹历史溯源', 'Deleted Files & Folders Archaeology'),
@@ -1869,8 +1869,8 @@
     const openPickaxeBridge = () => {
       const q = (queryInp.value.trim() || pathInp.value.trim());
       ui.close();
-      if (window.GitMapFeatures && typeof window.GitMapFeatures.openNlSearchModal === 'function') {
-        window.GitMapFeatures.openNlSearchModal(q);
+      if (window.GitNextFeatures && typeof window.GitNextFeatures.openNlSearchModal === 'function') {
+        window.GitNextFeatures.openNlSearchModal(q);
       }
     };
     pickaxeBtn?.addEventListener('click', openPickaxeBridge);
@@ -1993,7 +1993,7 @@
                     'info',
                     { actionLabel: T('打开暂存区', 'Open SCM'), onAction: () => app.openScmModal() }
                   );
-                  window.GitMapFeatures?.refreshAllStatusesAndContext?.();
+                  window.GitNextFeatures?.refreshAllStatusesAndContext?.();
                 } catch (err) {
                   app.showToast(err.message, 'error');
                 }
@@ -2083,7 +2083,7 @@
                   'info',
                   { actionLabel: T('打开暂存区', 'Open SCM'), onAction: () => app.openScmModal() }
                 );
-                window.GitMapFeatures?.refreshAllStatusesAndContext?.();
+                window.GitNextFeatures?.refreshAllStatusesAndContext?.();
               } catch (err) {
                 app.showToast(err.message, 'error');
               }
@@ -2176,7 +2176,7 @@
     await runSearch(false);
   }
 
-  window.GitMapRemoteAndGitUI = {
+  window.GitNextRemoteAndGitUI = {
     openSubmodulesLfsModal,
     openMultiRepoDashboardModal,
     openContentSearchModal,

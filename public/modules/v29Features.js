@@ -1,9 +1,9 @@
-/* GitMap: features ported from vscode-git-map 2.9.0 — Explain Changes with AI, the Inspect panel & the Files Treemap */
+/* GitNext: features ported from vscode-gitnext 2.9.0 — Explain Changes with AI, the Inspect panel & the Files Treemap */
 (function () {
   'use strict';
 
-  const getApp = () => window.GitMapApp;
-  const getFeat = () => window.GitMapFeatures;
+  const getApp = () => window.GitNextApp;
+  const getFeat = () => window.GitNextFeatures;
   const T = (zh, en) => (getApp()?.state?.lang === 'en' ? en : zh);
   const esc = (s) => getApp().escapeHtml(s);
 
@@ -18,7 +18,7 @@
   }
 
   function renderMarkdown(md) {
-    const prev = window.GitMapEditorPreview;
+    const prev = window.GitNextEditorPreview;
     return prev && prev.renderMarkdownHtml
       ? `<div class="gm-md-body">${prev.renderMarkdownHtml(md)}</div>`
       : `<pre class="gm-v29-pre">${esc(md)}</pre>`;
@@ -330,7 +330,7 @@
 
   // Follow the line selected in the file viewer
   let followTimer = null;
-  window.addEventListener('gitmap:file-line-selected', (ev) => {
+  window.addEventListener('gitnext:file-line-selected', (ev) => {
     if (!inspect.open || !inspect.follow || !ev.detail) return;
     clearTimeout(followTimer);
     followTimer = setTimeout(() => void inspectLine(ev.detail), 120);
@@ -525,7 +525,7 @@
     }
   }
 
-  window.GitMapV29 = {
+  window.GitNextV29 = {
     openExplainChangesModal,
     openInspectCommit,
     openFilesTreemap,

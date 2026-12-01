@@ -8,11 +8,11 @@ import { quotePosixArg, SshHostProfile, sshManager } from '../remote/sshManager'
 /**
  * Launch external terminal emulators & code editors at a local path, or at a path on an SSH host.
  *
- * Settings (stored in GitMap's settings.json):
- *  - `gitmap.terminal.app`            id of a TERMINAL_APPS entry, or 'custom' (default: 'system')
- *  - `gitmap.terminal.customCommand`  shell command template for 'custom'
- *  - `gitmap.editor.app`              id of an EDITOR_APPS entry, or 'custom' (default: first one installed)
- *  - `gitmap.editor.customCommand`    shell command template for 'custom'
+ * Settings (stored in GitNext's settings.json):
+ *  - `gitnext.terminal.app`            id of a TERMINAL_APPS entry, or 'custom' (default: 'system')
+ *  - `gitnext.terminal.customCommand`  shell command template for 'custom'
+ *  - `gitnext.editor.app`              id of an EDITOR_APPS entry, or 'custom' (default: first one installed)
+ *  - `gitnext.editor.customCommand`    shell command template for 'custom'
  *
  * Custom command templates are run by the shell, with these placeholders replaced by shell-quoted values:
  *   {path}        the local path, or the path on the SSH host
@@ -133,21 +133,21 @@ function spawnDetached(command: string, args: string[], options: cp.SpawnOptions
 
 /**
  * Safely launch an executable or .cmd/.bat wrapper on Windows without shell-metacharacter injection.
- * Arguments are passed strictly via environment variables (%GITMAP_A0% ...) so '&', '|', '%', and spaces
+ * Arguments are passed strictly via environment variables (%GITNEXT_A0% ...) so '&', '|', '%', and spaces
  * in repository paths are never tokenized by cmd.exe.
  */
 function spawnWinScriptSafe(cliPath: string, args: string[]): Promise<void> {
   if (/\.(exe)$/i.test(cliPath)) {
     return spawnDetached(cliPath, args);
   }
-  const env: NodeJS.ProcessEnv = { ...process.env, GITMAP_CLI_BIN: cliPath };
+  const env: NodeJS.ProcessEnv = { ...process.env, GITNEXT_CLI_BIN: cliPath };
   const placeholders: string[] = [];
   args.forEach((arg, idx) => {
-    const key = `GITMAP_CLI_ARG_${idx}`;
+    const key = `GITNEXT_CLI_ARG_${idx}`;
     env[key] = arg;
     placeholders.push(`"%${key}%"`);
   });
-  const cmdLine = `"%GITMAP_CLI_BIN%" ${placeholders.join(' ')}`.trim();
+  const cmdLine = `"%GITNEXT_CLI_BIN%" ${placeholders.join(' ')}`.trim();
   return spawnDetached('cmd.exe', ['/d', '/s', '/c', `"${cmdLine}"`], {
     windowsVerbatimArguments: true,
     env
@@ -394,20 +394,20 @@ const TERMINAL_APPS: AppDefinition[] = [
     launch: async ({ target }) => {
       if (target.isRemote) {
         const sshArgList = sshArgs(target.profile!);
-        const env: NodeJS.ProcessEnv = { ...process.env, GITMAP_REMOTE_CMD: remoteShellCommand(target.path) };
+        const env: NodeJS.ProcessEnv = { ...process.env, GITNEXT_REMOTE_CMD: remoteShellCommand(target.path) };
         const sshPlaceholders = sshArgList.map((a, idx) => {
-          const k = `GITMAP_SSH_A${idx}`;
+          const k = `GITNEXT_SSH_A${idx}`;
           env[k] = a;
           return `"%${k}%"`;
         });
         await spawnDetached(
           'cmd.exe',
-          ['/d', '/c', 'start', '""', 'cmd.exe', '/k', `ssh ${sshPlaceholders.join(' ')} "%GITMAP_REMOTE_CMD%"`],
+          ['/d', '/c', 'start', '""', 'cmd.exe', '/k', `ssh ${sshPlaceholders.join(' ')} "%GITNEXT_REMOTE_CMD%"`],
           { env }
         );
       } else {
-        await spawnDetached('cmd.exe', ['/d', '/c', 'start', '""', 'cmd.exe', '/k', 'cd /d "%GITMAP_CWD%"'], {
-          env: { ...process.env, GITMAP_CWD: target.path }
+        await spawnDetached('cmd.exe', ['/d', '/c', 'start', '""', 'cmd.exe', '/k', 'cd /d "%GITNEXT_CWD%"'], {
+          env: { ...process.env, GITNEXT_CWD: target.path }
         });
       }
     }

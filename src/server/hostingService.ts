@@ -140,7 +140,7 @@ export class HostingService {
   }
 
   private tokenKey(host: string): string {
-    return `gitmap.hosting.token.${host.toLowerCase()}`;
+    return `gitnext.hosting.token.${host.toLowerCase()}`;
   }
 
   public async setHostToken(host: string, token: string): Promise<void> {
@@ -248,7 +248,7 @@ export class HostingService {
   private async fetchPullRequestsFromApi(remote: ParsedHostingRemote, token: string | null): Promise<PullRequestItem[]> {
     const headers: { [k: string]: string } = {
       Accept: 'application/json',
-      'User-Agent': 'GitMap-Standalone/1.0'
+      'User-Agent': 'GitNext-Standalone/1.0'
     };
     if (token) {
       if (remote.provider === 'gitlab') headers['PRIVATE-TOKEN'] = token;
@@ -463,7 +463,7 @@ export class HostingService {
     const headers: { [k: string]: string } = {
       Accept: 'application/json',
       'Content-Type': 'application/json',
-      'User-Agent': 'GitMap-Standalone/1.0'
+      'User-Agent': 'GitNext-Standalone/1.0'
     };
     if (remote.provider === 'gitlab') headers['PRIVATE-TOKEN'] = token;
     else headers.Authorization = `Bearer ${token}`;

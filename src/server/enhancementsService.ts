@@ -7,6 +7,7 @@ import { DataSource } from '../dataSource';
 import { parseRemoteRepo, readRepoFileBuffer, writeRepoFileBuffer } from '../remote/repoTransport';
 import { quotePosixArg, sshManager } from '../remote/sshManager';
 import { RepoFileWatcher } from '../repoFileWatcher';
+import { LEGACY_PATCH_BUNDLE_FORMAT } from '../legacyName';
 import { getRepoName } from '../utils';
 import { LruCache } from './gitCatFilePool';
 import { RepoQuickStatus } from './gitWorkflowService';
@@ -145,7 +146,7 @@ export interface LaunchpadSummaryResult {
 }
 
 export interface PatchBundle {
-  format: 'gitmap-patch-bundle';
+  format: 'gitnext-patch-bundle';
   version: 1;
   createdAt: string;
   repoName: string;
@@ -1441,7 +1442,7 @@ export class EnhancementsService {
 
     const [baseHash, baseSubject] = headInfo ? headInfo.split('\x1f') : ['', ''];
     return {
-      format: 'gitmap-patch-bundle',
+      format: 'gitnext-patch-bundle',
       version: 1,
       createdAt: new Date().toISOString(),
       repoName: getRepoName(repo),
@@ -1474,7 +1475,7 @@ export class EnhancementsService {
     if (trimmed.startsWith('{')) {
       try {
         const parsed = JSON.parse(trimmed);
-        if (parsed && parsed.format === 'gitmap-patch-bundle' && typeof parsed.patch === 'string') {
+        if (parsed && (parsed.format === 'gitnext-patch-bundle' || parsed.format === LEGACY_PATCH_BUNDLE_FORMAT) && typeof parsed.patch === 'string') {
           isBundle = true;
           patch = parsed.patch;
           const { patch: _ignored, ...rest } = parsed;

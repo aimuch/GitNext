@@ -75,8 +75,8 @@ function getCurrentFolderInfo(folder: FileTreeFolder, name: string, pathSeg: str
  * session LRU (persisted to sessionStorage) so viewed progress survives reload / collapsing / re-expanding.
  */
 const CDV_VIEWED_MAX_COMMITS = 32;
-const CDV_VIEWED_STORAGE_KEY = 'gitmap.cdvViewed.v1';
-const CDV_SINK_VIEWED_KEY = 'gitmap.cdvSinkViewed.v1';
+const CDV_VIEWED_STORAGE_KEY = 'gitnext.cdvViewed.v1';
+const CDV_SINK_VIEWED_KEY = 'gitnext.cdvSinkViewed.v1';
 const cdvViewedByCommit = new Map<string, Set<string>>();
 let cdvActiveViewedSet: Set<string> = new Set();
 let cdvViewedHydrated = false;

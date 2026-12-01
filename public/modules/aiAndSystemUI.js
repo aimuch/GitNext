@@ -1,12 +1,12 @@
-/* GitMap AI Commit Message, Shortcuts Customizer, Encrypted Backup, Update Checker & Session Restore */
+/* GitNext AI Commit Message, Shortcuts Customizer, Encrypted Backup, Update Checker & Session Restore */
 (function () {
   'use strict';
 
-  const SHORTCUTS_KEY = 'gitmap.customShortcuts.v1';
-  const SESSION_KEY = 'gitmap.workspaceSession.v1';
-  const SESSION_ENABLED_KEY = 'gitmap.workspaceSession.enabled';
+  const SHORTCUTS_KEY = 'gitnext.customShortcuts.v1';
+  const SESSION_KEY = 'gitnext.workspaceSession.v1';
+  const SESSION_ENABLED_KEY = 'gitnext.workspaceSession.enabled';
 
-  function getApp() { return window.GitMapApp; }
+  function getApp() { return window.GitNextApp; }
   function T(zh, en) {
     const app = getApp();
     return app && app.state && app.state.lang === 'en' ? en : zh;
@@ -18,7 +18,7 @@
 
   function openModalShell(title, subtitle, wide) {
     // Use the shared opener so the footer, icon, badge and width left by the previous feature modal are reset
-    const shared = window.GitMapFeatures && window.GitMapFeatures.openFeatureModal;
+    const shared = window.GitNextFeatures && window.GitNextFeatures.openFeatureModal;
     if (shared) {
       return shared({ title, subtitle, width: wide ? 'min(1180px, 96vw)' : 'min(880px, 94vw)' }).bodyEl;
     }
@@ -83,7 +83,7 @@
     composerBtn.addEventListener('click', () => {
       const scmModal = document.getElementById('scmModal');
       if (scmModal) scmModal.classList.add('hidden');
-      window.GitMapRemoteAndGitUI?.openCommitComposerModal();
+      window.GitNextRemoteAndGitUI?.openCommitComposerModal();
     });
 
     const genBtn = bar.querySelector('.gm-ai-gen-btn');
@@ -254,13 +254,13 @@
 
     if (combo === resolve('contentSearch', 'Mod+Shift+F')) {
       e.preventDefault();
-      window.GitMapRemoteAndGitUI?.openContentSearchModal();
+      window.GitNextRemoteAndGitUI?.openContentSearchModal();
     } else if (combo === resolve('dashboard', 'Mod+Shift+D')) {
       e.preventDefault();
-      window.GitMapRemoteAndGitUI?.openMultiRepoDashboardModal();
+      window.GitNextRemoteAndGitUI?.openMultiRepoDashboardModal();
     } else if (custom.commandPalette && combo === custom.commandPalette) {
       e.preventDefault();
-      window.GitMapFeatures?.openCommandPalette();
+      window.GitNextFeatures?.openCommandPalette();
     } else if (custom.repoFiles && combo === custom.repoFiles) {
       e.preventDefault();
       getApp()?.openRepoFilesTab();
@@ -337,7 +337,7 @@
         toggleRawBtn.textContent = T('生成预览中…', 'Loading…');
         try {
           const clientPrefs = {
-            theme: localStorage.getItem('gitmap.theme') || 'system',
+            theme: localStorage.getItem('gitnext.theme') || 'system',
             customShortcuts: loadCustomShortcuts(),
             workspaceSession: loadWorkspaceSession()
           };
@@ -374,7 +374,7 @@
       const passphrase = body.querySelector('#gmExportPass').value;
       try {
         const clientPrefs = {
-          theme: localStorage.getItem('gitmap.theme') || 'system',
+          theme: localStorage.getItem('gitnext.theme') || 'system',
           customShortcuts: loadCustomShortcuts(),
           workspaceSession: loadWorkspaceSession()
         };
@@ -383,7 +383,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `gitmap-backup-${new Date().toISOString().slice(0, 10)}${passphrase ? '.encrypted' : ''}.json`;
+        a.download = `gitnext-backup-${new Date().toISOString().slice(0, 10)}${passphrase ? '.encrypted' : ''}.json`;
         a.click();
         URL.revokeObjectURL(url);
         app.showToast(passphrase ? T('已导出 AES-256-GCM 加密备份', 'Exported AES-256-GCM encrypted backup') : T('已导出脱敏配置备份', 'Exported sanitized backup'), 'info');
@@ -426,7 +426,7 @@
     const app = getApp();
     const body = openModalShell(
       T('检查应用更新', 'Check for Updates'),
-      'GitHub Releases · aimuch/GitMap',
+      'GitHub Releases · aimuch/GitNext',
       false
     );
     if (!body) return;
@@ -446,7 +446,7 @@
             <span>${esc(T('当前版本', 'Current'))}: <code>v${esc(info.currentVersion)}</code> · ${esc(T('最新版本', 'Latest'))}: <code>v${esc(info.latestVersion || info.currentVersion)}</code></span>
             <span class="gm-badge ${info.hasUpdate ? 'warn' : 'ok'}">${info.hasUpdate ? T('发现新版本', 'Update Available') : T('已是最新', 'Up to Date')}</span>
           </div>
-          ${info.releaseNotes ? `<div style="margin-top:10px;max-height:36vh;overflow:auto;font-size:12.5px" class="gm-md-body">${window.GitMapEditorPreview ? window.GitMapEditorPreview.renderMarkdownHtml(info.releaseNotes) : esc(info.releaseNotes)}</div>` : ''}
+          ${info.releaseNotes ? `<div style="margin-top:10px;max-height:36vh;overflow:auto;font-size:12.5px" class="gm-md-body">${window.GitNextEditorPreview ? window.GitNextEditorPreview.renderMarkdownHtml(info.releaseNotes) : esc(info.releaseNotes)}</div>` : ''}
           ${info.releaseUrl ? `<div style="margin-top:12px"><a class="primary-btn" style="text-decoration:none;display:inline-block" href="${esc(info.releaseUrl)}" target="_blank" rel="noopener noreferrer">${esc(T('前往 GitHub Release 下载', 'Open GitHub Releases'))}</a></div>` : ''}
         </div>
       `;
@@ -515,10 +515,10 @@
     pop.appendChild(sep);
 
     const extraItems = [
-      { label: T('🔍 全局文件内容搜索 (⌘⇧F)', '🔍 Full-Text Content Search'), fn: () => window.GitMapRemoteAndGitUI?.openContentSearchModal() },
-      { label: T('📊 多仓库仪表盘与跨库搜索 (⌘⇧D)', '📊 Multi-Repo Dashboard & Search'), fn: () => window.GitMapRemoteAndGitUI?.openMultiRepoDashboardModal() },
-      { label: T('📦 子模块与 Git LFS 管理', '📦 Submodules & Git LFS'), fn: () => window.GitMapRemoteAndGitUI?.openSubmodulesLfsModal() },
-      { label: T('⇄ 目录 / 仓库对比与同步', '⇄ Folder / Repo Diff & Sync'), fn: () => window.GitMapRemoteAndGitUI?.openFolderDiffModal() },
+      { label: T('🔍 全局文件内容搜索 (⌘⇧F)', '🔍 Full-Text Content Search'), fn: () => window.GitNextRemoteAndGitUI?.openContentSearchModal() },
+      { label: T('📊 多仓库仪表盘与跨库搜索 (⌘⇧D)', '📊 Multi-Repo Dashboard & Search'), fn: () => window.GitNextRemoteAndGitUI?.openMultiRepoDashboardModal() },
+      { label: T('📦 子模块与 Git LFS 管理', '📦 Submodules & Git LFS'), fn: () => window.GitNextRemoteAndGitUI?.openSubmodulesLfsModal() },
+      { label: T('⇄ 目录 / 仓库对比与同步', '⇄ Folder / Repo Diff & Sync'), fn: () => window.GitNextRemoteAndGitUI?.openFolderDiffModal() },
       { label: T('⌨️ 快捷键速查与自定义 (?)', '⌨️ Shortcuts Cheat Sheet (?)'), fn: () => openShortcutsModal() },
       { label: T('🔐 配置导入导出 / 加密备份', '🔐 Config Backup & Restore'), fn: () => openBackupModal() },
       { label: T('⬆️ 检查应用更新', '⬆️ Check for Updates'), fn: () => openUpdateCheckModal() }
@@ -545,7 +545,7 @@
     new MutationObserver(enhanceToolsPopover).observe(toolsPopEl, { attributes: true, attributeFilter: ['class'], childList: true });
   }
 
-  window.GitMapSystemUI = {
+  window.GitNextSystemUI = {
     openShortcutsModal,
     openBackupModal,
     openUpdateCheckModal,

@@ -410,7 +410,7 @@ export async function handleCompanionMessage(msg: RequestMessage, ctx: Companion
 			return true;
 		}
 		case 'saveExtendedSettings': {
-			const cfg = vscode.workspace.getConfiguration('git-map');
+			const cfg = vscode.workspace.getConfiguration('gitnext');
 			const keys = Object.keys(msg.settings || {});
 			const updatedKeys: string[] = [];
 			try {
@@ -429,11 +429,11 @@ export async function handleCompanionMessage(msg: RequestMessage, ctx: Companion
 			return true;
 		}
 		case 'runSettingsCommand':
-			// Only the commands of Git Map can be run from the Settings panel
-			if (/^git-map\.[A-Za-z.]+$/.test(msg.settingsCommand)) vscode.commands.executeCommand(msg.settingsCommand).then(() => { }, () => { });
+			// Only the commands of GitNext can be run from the Settings panel
+			if (/^gitnext\.[A-Za-z.]+$/.test(msg.settingsCommand)) vscode.commands.executeCommand(msg.settingsCommand).then(() => { }, () => { });
 			return true;
 		case 'openSettingsSearch':
-			if (/^git-map(\.[A-Za-z]+)*$/.test(msg.query)) vscode.commands.executeCommand('workbench.action.openSettings', msg.query).then(() => { }, () => { });
+			if (/^gitnext(\.[A-Za-z]+)*$/.test(msg.query)) vscode.commands.executeCommand('workbench.action.openSettings', msg.query).then(() => { }, () => { });
 			return true;
 		case 'loadHostingIntegrations':
 			ctx.sendMessage({ command: 'loadHostingIntegrations', integrations: await getHostingIntegrationStatuses() });

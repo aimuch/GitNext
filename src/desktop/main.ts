@@ -5,12 +5,18 @@ import * as os from 'os';
 import * as path from 'path';
 import { promisify } from 'util';
 import { updateStandaloneSettingsBatch } from '../platform/vscode';
-import { GitMapServer } from '../server/appServer';
+import { GitNextServer } from '../server/appServer';
+import { LEGACY_PRODUCT_NAME, migrateLegacyDataDir, migrateLegacyKeysInDataDir } from '../legacyName';
 
 const execFileAsync = promisify(execFile);
 
+// Carry over the profile of a release published under the former product name.
+// Must run before Electron opens the userData folder (single-instance lock, Chromium storage).
+migrateLegacyDataDir(app.getPath('userData'), path.join(app.getPath('appData'), LEGACY_PRODUCT_NAME));
+migrateLegacyKeysInDataDir(path.join(app.getPath('userData'), 'state'));
+
 let mainWindow: BrowserWindow | null = null;
-let gitMapServer: GitMapServer | null = null;
+let gitNextServer: GitNextServer | null = null;
 let isQuitting = false;
 let stopCompleted = false;
 let quitCleanupPromise: Promise<void> | null = null;
@@ -121,7 +127,7 @@ function schedulePersistMacBundleIcon(pngBuffer: Buffer, iconKey: string) {
             const extractedPng = path.join(stateDir, 'active-app-icon.png');
             fs.writeFileSync(extractedPng, next.pngBuffer);
 
-            // Remove existing Icon\r first so GitMap.app gets a fresh directory entry & mtime to bust IconServices cache
+            // Remove existing Icon\r first so GitNext.app gets a fresh directory entry & mtime to bust IconServices cache
             try {
               fs.rmSync(customIconFork, { force: true });
             } catch (_) {}
@@ -203,17 +209,17 @@ function loadSavedIconPrefsFromDisk() {
     if (!fs.existsSync(settingsPath)) return;
     const data = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     if (data && typeof data === 'object') {
-      if (typeof data['gitmap.app.iconStyle'] === 'string' && VALID_ICON_STYLES.has(data['gitmap.app.iconStyle'])) {
-        currentIconPrefs.style = data['gitmap.app.iconStyle'];
+      if (typeof data['gitnext.app.iconStyle'] === 'string' && VALID_ICON_STYLES.has(data['gitnext.app.iconStyle'])) {
+        currentIconPrefs.style = data['gitnext.app.iconStyle'];
       }
-      if (data['gitmap.app.iconTheme'] === 'dark' || data['gitmap.app.iconTheme'] === 'light' || data['gitmap.app.iconTheme'] === 'auto') {
-        currentIconPrefs.iconTheme = data['gitmap.app.iconTheme'];
+      if (data['gitnext.app.iconTheme'] === 'dark' || data['gitnext.app.iconTheme'] === 'light' || data['gitnext.app.iconTheme'] === 'auto') {
+        currentIconPrefs.iconTheme = data['gitnext.app.iconTheme'];
       }
-      if (data['gitmap.app.theme'] === 'dark' || data['gitmap.app.theme'] === 'light' || data['gitmap.app.theme'] === 'system') {
-        currentIconPrefs.uiTheme = data['gitmap.app.theme'];
+      if (data['gitnext.app.theme'] === 'dark' || data['gitnext.app.theme'] === 'light' || data['gitnext.app.theme'] === 'system') {
+        currentIconPrefs.uiTheme = data['gitnext.app.theme'];
       }
-      if (data['gitmap.app.liquidGlass'] === 'auto' || data['gitmap.app.liquidGlass'] === 'on' || data['gitmap.app.liquidGlass'] === 'off') {
-        currentLiquidGlassPref = data['gitmap.app.liquidGlass'];
+      if (data['gitnext.app.liquidGlass'] === 'auto' || data['gitnext.app.liquidGlass'] === 'on' || data['gitnext.app.liquidGlass'] === 'off') {
+        currentLiquidGlassPref = data['gitnext.app.liquidGlass'];
       }
     }
   } catch (_) {}
@@ -276,11 +282,11 @@ async function safeOpenExternal(rawUrl: string): Promise<boolean> {
 }
 
 process.on('uncaughtException', (err) => {
-  console.error('[GitMap] Uncaught exception:', err);
-  mainWindow?.webContents.send('gitmap:mainError', err instanceof Error ? err.message : String(err));
+  console.error('[GitNext] Uncaught exception:', err);
+  mainWindow?.webContents.send('gitnext:mainError', err instanceof Error ? err.message : String(err));
 });
 process.on('unhandledRejection', (reason) => {
-  console.error('[GitMap] Unhandled rejection:', reason);
+  console.error('[GitNext] Unhandled rejection:', reason);
 });
 
 async function createWindow(authUrl: string, baseOrigin: string) {
@@ -296,7 +302,7 @@ async function createWindow(authUrl: string, baseOrigin: string) {
       : {}),
     minWidth: 960,
     minHeight: 620,
-    title: 'GitMap',
+    title: 'GitNext',
     ...(iconImage ? { icon: iconImage } : {}),
     backgroundColor: useNativeGlass ? '#00000000' : (nativeTheme.shouldUseDarkColors ? '#181818' : '#ffffff'),
     ...(useNativeGlass ? { vibrancy: 'under-window' as const, visualEffectState: 'followWindow' as const } : {}),
@@ -347,14 +353,14 @@ async function createWindow(authUrl: string, baseOrigin: string) {
   win.on('move', scheduleSaveBounds);
 
   win.on('enter-full-screen', () => {
-    win.webContents.send('gitmap:fullscreenChanged', true);
+    win.webContents.send('gitnext:fullscreenChanged', true);
   });
   win.on('leave-full-screen', () => {
-    win.webContents.send('gitmap:fullscreenChanged', false);
+    win.webContents.send('gitnext:fullscreenChanged', false);
   });
 
   win.on('focus', () => {
-    win.webContents.send('gitmap:menuAction', 'window-focused');
+    win.webContents.send('gitnext:menuAction', 'window-focused');
   });
 
   win.on('close', (event) => {
@@ -394,7 +400,7 @@ function showMainWindow() {
 
 function buildAppMenu() {
   const sendMenuAction = (action: string) => {
-    mainWindow?.webContents.send('gitmap:menuAction', action);
+    mainWindow?.webContents.send('gitnext:menuAction', action);
   };
 
   const template: Electron.MenuItemConstructorOptions[] = [
@@ -575,7 +581,7 @@ function buildAppMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-ipcMain.handle('gitmap:pickLocalFolder', async () => {
+ipcMain.handle('gitnext:pickLocalFolder', async () => {
   const result = await dialog.showOpenDialog(mainWindow!, {
     properties: ['openDirectory', 'createDirectory']
   });
@@ -583,7 +589,7 @@ ipcMain.handle('gitmap:pickLocalFolder', async () => {
   return result.filePaths[0];
 });
 
-ipcMain.handle('gitmap:pickLocalFile', async (_event, filters?: { name: string; extensions: string[] }[]) => {
+ipcMain.handle('gitnext:pickLocalFile', async (_event, filters?: { name: string; extensions: string[] }[]) => {
   const result = await dialog.showOpenDialog(mainWindow!, {
     properties: ['openFile', 'showHiddenFiles'],
     filters: filters || undefined
@@ -592,7 +598,7 @@ ipcMain.handle('gitmap:pickLocalFile', async (_event, filters?: { name: string; 
   return result.filePaths[0];
 });
 
-ipcMain.handle('gitmap:setNativeTheme', (_event, theme: 'system' | 'dark' | 'light') => {
+ipcMain.handle('gitnext:setNativeTheme', (_event, theme: 'system' | 'dark' | 'light') => {
   if (theme === 'system' || theme === 'dark' || theme === 'light') {
     currentIconPrefs.uiTheme = theme;
     nativeTheme.themeSource = theme;
@@ -601,7 +607,7 @@ ipcMain.handle('gitmap:setNativeTheme', (_event, theme: 'system' | 'dark' | 'lig
   }
 });
 
-ipcMain.handle('gitmap:setLiquidGlass', (_event, pref: 'auto' | 'on' | 'off') => {
+ipcMain.handle('gitnext:setLiquidGlass', (_event, pref: 'auto' | 'on' | 'off') => {
   if (pref === 'auto' || pref === 'on' || pref === 'off') {
     currentLiquidGlassPref = pref;
     applyNativeWindowSurface();
@@ -609,7 +615,7 @@ ipcMain.handle('gitmap:setLiquidGlass', (_event, pref: 'auto' | 'on' | 'off') =>
 });
 
 ipcMain.handle(
-  'gitmap:setAppIcon',
+  'gitnext:setAppIcon',
   async (_event, opts?: { style?: string; iconTheme?: 'auto' | 'dark' | 'light'; uiTheme?: 'system' | 'dark' | 'light'; persist?: boolean }) => {
     if (opts && typeof opts === 'object') {
       if (typeof opts.style === 'string' && VALID_ICON_STYLES.has(opts.style)) {
@@ -622,10 +628,10 @@ ipcMain.handle(
         currentIconPrefs.uiTheme = opts.uiTheme;
       }
       applyNativeAppIcon();
-      if (opts.persist && gitMapServer) {
+      if (opts.persist && gitNextServer) {
         await updateStandaloneSettingsBatch({
-          'gitmap.app.iconStyle': currentIconPrefs.style,
-          'gitmap.app.iconTheme': currentIconPrefs.iconTheme
+          'gitnext.app.iconStyle': currentIconPrefs.style,
+          'gitnext.app.iconTheme': currentIconPrefs.iconTheme
         }).catch(() => {});
       }
     }
@@ -637,7 +643,7 @@ nativeTheme.on('updated', () => {
   applyNativeAppIcon();
 });
 
-ipcMain.handle('gitmap:closeOrHideWindow', () => {
+ipcMain.handle('gitnext:closeOrHideWindow', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.close();
   }
@@ -653,7 +659,7 @@ app.whenReady().then(async () => {
 
   const cliRepos = process.argv.slice(app.isPackaged ? 1 : 2).filter((a) => !a.startsWith('-'));
 
-  gitMapServer = new GitMapServer({
+  gitNextServer = new GitNextServer({
     port: 0,
     host: '127.0.0.1',
     requireAuth: true,
@@ -709,15 +715,15 @@ app.whenReady().then(async () => {
     }
   });
 
-  const baseUrl = await gitMapServer.start();
+  const baseUrl = await gitNextServer.start();
   const baseOrigin = new URL(baseUrl).origin;
   buildAppMenu();
-  await createWindow(gitMapServer.getAuthUrl(), baseOrigin);
+  await createWindow(gitNextServer.getAuthUrl(), baseOrigin);
 
   app.on('activate', async () => {
     if (showMainWindow()) return;
-    if (BrowserWindow.getAllWindows().length === 0 && gitMapServer) {
-      await createWindow(gitMapServer.getAuthUrl(), new URL(gitMapServer.getUrl()).origin);
+    if (BrowserWindow.getAllWindows().length === 0 && gitNextServer) {
+      await createWindow(gitNextServer.getAuthUrl(), new URL(gitNextServer.getUrl()).origin);
     }
   });
 });
@@ -742,8 +748,8 @@ app.on('before-quit', (event) => {
   if (!stopCompleted) {
     event.preventDefault();
     if (!quitCleanupPromise) {
-      const srv = gitMapServer;
-      gitMapServer = null;
+      const srv = gitNextServer;
+      gitNextServer = null;
       quitCleanupPromise = Promise.allSettled([srv ? srv.stop() : Promise.resolve(), pendingBundleIconTask]).then(() => {
         stopCompleted = true;
         app.quit();

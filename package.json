@@ -26,6 +26,7 @@
     "dist": "npm run build && node scripts/package-app.js",
     "dist:mac": "npm run build && node scripts/package-app.js --mac",
     "dist:mac:all": "npm run build && node scripts/package-app.js --mac --arm64 --x64",
+    "dist:mac:release": "npm run build && node scripts/package-app.js --mac --arm64 --x64 --release",
     "dist:win": "npm run build && node scripts/package-app.js --win --x64",
     "dist:linux": "npm run build && node scripts/package-app.js --linux --x64",
     "test": "npm run build && node --test dist/tests/*.test.js"
@@ -68,6 +69,7 @@
       "l10n/**/*",
       "resources/**/*",
       "!resources/demo.gif",
+      "!resources/entitlements.mac.plist",
       "licenses/**/*",
       "LICENSE",
       "package.json"
@@ -79,8 +81,10 @@
         "dmg",
         "zip"
       ],
-      "identity": "-",
-      "hardenedRuntime": false,
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "resources/entitlements.mac.plist",
+      "entitlementsInherit": "resources/entitlements.mac.plist",
       "extendInfo": {
         "NSLocalNetworkUsageDescription": "GitNext connects to SSH servers and Git hosts on your local network (for example 10.x.x.x or 192.168.x.x) to browse remote repositories, run Git and transfer files.",
         "NSAppleEventsUsageDescription": "GitNext asks Terminal or iTerm to open a shell in a repository when you choose \"Open in External Terminal\"."

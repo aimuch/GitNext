@@ -92,6 +92,22 @@ function resolveMacAppBundlePath(): string | null {
   return bundlePath;
 }
 
+let teamSignedBundleCheck: Promise<boolean> | null = null;
+
+/**
+ * True when the bundle carries a Developer ID (Team ID) signature. Writing a custom icon into such a
+ * bundle adds an unsealed file to its root and invalidates the signature (Gatekeeper, keychain and
+ * privacy prompts all key off it), so the persisted Finder icon is only used for ad-hoc builds.
+ */
+function isTeamSignedBundle(bundlePath: string): Promise<boolean> {
+  if (!teamSignedBundleCheck) {
+    teamSignedBundleCheck = execFileAsync('/usr/bin/codesign', ['-dv', bundlePath], { timeout: 4000 })
+      .then(({ stdout, stderr }) => /^TeamIdentifier=(?!not set)\S+/m.test(String(stderr) + String(stdout)))
+      .catch(() => false);
+  }
+  return teamSignedBundleCheck;
+}
+
 function schedulePersistMacBundleIcon(pngBuffer: Buffer, iconKey: string) {
   const bundlePath = resolveMacAppBundlePath();
   if (!bundlePath) return;
@@ -104,6 +120,11 @@ function schedulePersistMacBundleIcon(pngBuffer: Buffer, iconKey: string) {
     .catch(() => {})
     .then(async () => {
       try {
+        if (await isTeamSignedBundle(bundlePath)) {
+          // The Dock icon was already switched at runtime; leave the signed bundle untouched.
+          queuedBundleIcon = null;
+          return;
+        }
         while (queuedBundleIcon) {
           const next = queuedBundleIcon;
           queuedBundleIcon = null;

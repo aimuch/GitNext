@@ -98,12 +98,34 @@ node dist/cli.js --web --port 4000 --open /path/to/repo ssh://my-server/home/ubu
 npm run dist          # 打包当前系统对应的安装包
 npm run dist:mac      # 打包当前架构 macOS (.dmg + .zip)
 npm run dist:mac:all  # 同时打包 Apple Silicon (arm64) 与 Intel (x64) macOS 安装包
+npm run dist:mac:release  # 发布版：Developer ID 签名 + Apple 公证（arm64 + x64），缺证书或凭据时直接报错
 npm run dist:win      # 打包 Windows x64 (setup 安装版 .exe + portable 便携版 .exe)
 npm run dist:linux    # 打包 Linux x64 (.AppImage + .deb)
 npm run pack          # 仅生成免安装解包目录（调试打包产物用）
 ```
 
-> 以上命令都会先执行 `npm run build` 再调用 electron-builder，产物在 `release/` 下。本地构建默认使用 ad-hoc 签名（未经 Apple 公证），首次在其它 Mac 上打开需右键 →「打开」。跨平台打包（如在 macOS 上打 Windows / Linux 包）可能缺少依赖，建议在目标系统上打包，或直接用下面的 GitHub Actions。
+> 以上命令都会先执行 `npm run build` 再调用 electron-builder，产物在 `release/` 下。钥匙串里没有 Developer ID 证书时，macOS 包使用 ad-hoc 签名（未经 Apple 公证），首次在其它 Mac 上打开需右键 →「打开」；配置好证书后会自动改为正式签名，见下方「macOS 签名与公证」。跨平台打包（如在 macOS 上打 Windows / Linux 包）可能缺少依赖，建议在目标系统上打包，或直接用下面的 GitHub Actions。
+
+#### macOS 签名与公证（官网直接下载版）
+正式分发的 DMG / ZIP 需要 **Developer ID Application** 证书签名，并开启 Hardened Runtime 后提交 Apple 公证，用户双击即可打开，不再出现「无法验证开发者」。打包脚本会自动判断：
+- 钥匙串里有 Developer ID 证书（或设置了 `CSC_LINK` / `CSC_NAME`）→ 正式签名 + Hardened Runtime（权限见 [resources/entitlements.mac.plist](./resources/entitlements.mac.plist)）；同时提供了公证凭据 → 自动公证并装订（staple）。
+- 没有证书 → 维持 ad-hoc 签名，仅供本机自用。
+- `npm run dist:mac:release` 要求证书与公证凭据齐全，缺任何一项直接失败，避免误发未公证的包。
+
+一次性准备：
+1. 加入 [Apple Developer Program](https://developer.apple.com/programs/)（99 美元/年）。
+2. 在 Xcode →「Settings → Accounts → Manage Certificates」或开发者网站创建 **Developer ID Application** 证书，安装到登录钥匙串；`security find-identity -v -p codesigning` 能看到 `Developer ID Application: …` 即可。
+3. 公证凭据三选一（推荐 API Key）：
+   - App Store Connect →「用户和访问 → 集成 → App Store Connect API」生成密钥（.p8），设置 `APPLE_API_KEY`（.p8 文件路径）、`APPLE_API_KEY_ID`、`APPLE_API_ISSUER`；
+   - 或 `APPLE_ID` + `APPLE_APP_SPECIFIC_PASSWORD`（在 account.apple.com 生成的 App 专用密码）+ `APPLE_TEAM_ID`；
+   - 或先执行 `xcrun notarytool store-credentials gitnext-notary` 把凭据存进钥匙串，再设置 `APPLE_KEYCHAIN_PROFILE=gitnext-notary`。
+4. 打包并校验：
+   ```bash
+   npm run dist:mac:release
+   spctl -a -vvv -t install release/mac-arm64/GitNext.app   # 应显示 accepted / source=Notarized Developer ID
+   ```
+
+GitHub Actions 发版同样支持：在仓库 Settings → Secrets 中添加 `MAC_CERT_P12_BASE64`（证书导出为 .p12 后 `base64 -i cert.p12`）、`MAC_CERT_PASSWORD`、`APPLE_API_KEY_P8_BASE64`（`base64 -i AuthKey_XXXX.p8`）、`APPLE_API_KEY_ID`、`APPLE_API_ISSUER`，macOS 产物即自动签名并公证；未配置时仍按 ad-hoc 构建。
 
 #### 2. GitHub Actions CI 自动打包发布到 Releases
 仓库已配置好以下工作流：

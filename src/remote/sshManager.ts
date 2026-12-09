@@ -6,7 +6,7 @@ import * as net from 'net';
 import * as os from 'os';
 import * as path from 'path';
 import { PassThrough } from 'stream';
-import { AnyAuthMethod, Client, ClientChannel, ConnectConfig, SFTPWrapper, utils as sshUtils } from 'ssh2';
+import { AnyAuthMethod, AuthHandlerMiddleware, Client, ClientChannel, ConnectConfig, SFTPWrapper, utils as sshUtils } from 'ssh2';
 import { hostBridge } from '../platform/hostBridge';
 import * as vscode from '../platform/vscode';
 import { writeJsonAtomic } from '../platform/vscode';
@@ -15,6 +15,11 @@ import { parseUserSshConfig, SshConfigHostEntry } from './sshConfigParser';
 
 export type SshSessionState = 'disconnected' | 'connecting' | 'authenticating' | 'probing' | 'ready' | 'error';
 type SshSessionEvent = 'CONNECT' | 'AUTH_START' | 'PROBE_START' | 'READY' | 'FAIL' | 'DISCONNECT';
+
+interface SshAuthPlan {
+  authQueue: AnyAuthMethod[];
+  encryptedKeys: Array<{ keyFile: string; rawKey: Buffer; keySecretId: string }>;
+}
 
 export interface SshHostProfile {
   id: string;
@@ -780,14 +785,175 @@ export class SshManager {
     return { ok: true };
   }
 
+  /**
+   * Silent authentication candidates for a host (agent, readable/saved-passphrase keys, stored password), plus the
+   * encrypted keys whose passphrase is only prompted for once those fail. Shared by the target host and every jump hop.
+   */
+  private async buildAuthPlan(profile: SshHostProfile, cfgMatch: SshConfigHostEntry | undefined): Promise<SshAuthPlan> {
+    const storedPassword = (await this.secrets?.get(`ssh.password.${profile.id}`)) || this.sessionPasswords.get(profile.id);
+    const legacyPassphrase = await this.secrets?.get(`ssh.passphrase.${profile.id}`);
+
+    const authQueue: AnyAuthMethod[] = [];
+    const encryptedKeys: SshAuthPlan['encryptedKeys'] = [];
+
+    const configuredAgent = profile.identityAgent || cfgMatch?.identityAgent;
+    const agentSock = configuredAgent === 'none' ? undefined : configuredAgent || defaultAgentSocket();
+
+    if (profile.authType === 'password' && storedPassword) {
+      authQueue.push({ type: 'password', username: profile.user, password: storedPassword });
+    }
+
+    if (profile.authType !== 'password' && agentSock) {
+      authQueue.push({ type: 'agent', username: profile.user, agent: agentSock });
+    }
+
+    if (profile.authType !== 'agent' && profile.authType !== 'password') {
+      for (const keyFile of this.collectCandidateKeyFiles(profile, cfgMatch)) {
+        try {
+          const rawKey = fs.readFileSync(keyFile);
+          const keySecretId = 'ssh.keyPassphrase.' + crypto.createHash('sha256').update(keyFile).digest('hex').slice(0, 16);
+          const knownPass =
+            this.sessionKeyPassphrases.get(keySecretId) ||
+            (await this.secrets?.get(keySecretId)) ||
+            legacyPassphrase;
+          const parsed = sshUtils.parseKey(rawKey, knownPass);
+          if (!(parsed instanceof Error)) {
+            authQueue.push({
+              type: 'publickey',
+              username: profile.user,
+              key: rawKey,
+              ...(knownPass ? { passphrase: knownPass } : {})
+            });
+          } else if (/encrypted|passphrase/i.test(parsed.message)) {
+            // Defer interactive passphrase prompt until agent & unencrypted keys fail!
+            encryptedKeys.push({ keyFile, rawKey, keySecretId });
+          }
+        } catch (_) {}
+      }
+    }
+
+    if (storedPassword && profile.authType !== 'password') {
+      authQueue.push({ type: 'password', username: profile.user, password: storedPassword });
+    }
+
+    return { authQueue, encryptedKeys };
+  }
+
+  /**
+   * ssh2 authHandler that walks an auth plan, then lazily prompts for key passphrases, keyboard-interactive (2FA / OTP)
+   * and finally a password. Each call returns a handler with its own attempt state, so use one per connection.
+   */
+  private createAuthHandler(profile: SshHostProfile, plan: SshAuthPlan, onAttempt?: () => void): AuthHandlerMiddleware {
+    const { authQueue, encryptedKeys } = plan;
+    let queueIndex = 0;
+    let encryptedKeyIndex = 0;
+    let promptedPassword = false;
+    let triedKbdInteractive = false;
+
+    return (methodsLeft, _partialSuccess, callback) => {
+      onAttempt?.();
+      // 1. Try pre-queued silent methods (agent, unencrypted/saved-passphrase keys, stored password)
+      while (queueIndex < authQueue.length) {
+        const candidate = authQueue[queueIndex++];
+        if (methodsLeft === null || methodsLeft.includes(candidate.type)) {
+          return callback(candidate);
+        }
+      }
+
+      const inputHandler = hostBridge.getHandlers().onInputBox;
+      const canPubkey = methodsLeft === null || methodsLeft.includes('publickey');
+      const canKbd = methodsLeft !== null && methodsLeft.includes('keyboard-interactive');
+      const canPassword = methodsLeft === null || methodsLeft.includes('password');
+
+      // 2. Lazily prompt for encrypted private keys only if publickey is still accepted
+      if (canPubkey && encryptedKeyIndex < encryptedKeys.length && inputHandler) {
+        const item = encryptedKeys[encryptedKeyIndex++];
+        inputHandler({
+          title: `SSH Key Passphrase (${profile.name})`,
+          prompt: `Enter passphrase for private key ${path.basename(item.keyFile)}:`,
+          password: true
+        })
+          .then(async (promptedPass) => {
+            if (!promptedPass) {
+              // Skip this encrypted key and let ssh2 re-enter authHandler or fail gracefully
+              return callback('none');
+            }
+            const check = sshUtils.parseKey(item.rawKey, promptedPass);
+            if (check instanceof Error) {
+              void hostBridge.getHandlers().onToast?.({
+                level: 'error',
+                message: `Incorrect passphrase for ${path.basename(item.keyFile)}.`
+              });
+              return callback('none');
+            }
+            this.sessionKeyPassphrases.set(item.keySecretId, promptedPass);
+            await this.secrets?.store(item.keySecretId, promptedPass);
+            callback({
+              type: 'publickey',
+              username: profile.user,
+              key: item.rawKey,
+              passphrase: promptedPass
+            });
+          })
+          .catch(() => callback(false as any));
+        return;
+      }
+
+      // 3. Support true multi-prompt 2FA / OTP keyboard-interactive authentication
+      if (canKbd && !triedKbdInteractive && inputHandler) {
+        triedKbdInteractive = true;
+        callback({
+          type: 'keyboard-interactive',
+          username: profile.user,
+          prompt: (_name, instructions, _lang, prompts, finish) => {
+            (async () => {
+              const answers: string[] = [];
+              for (const p of prompts) {
+                const promptLabel = [instructions, p.prompt].filter(Boolean).join(' — ') || `Authentication code for ${profile.user}@${profile.host}`;
+                const ans = await inputHandler({
+                  title: `SSH Verification (${profile.user}@${profile.host})`,
+                  prompt: promptLabel,
+                  password: !p.echo
+                });
+                if (ans === undefined) {
+                  finish([]);
+                  return;
+                }
+                answers.push(ans);
+              }
+              finish(answers);
+            })().catch(() => finish([]));
+          }
+        });
+        return;
+      }
+
+      // 4. Interactive password fallback
+      if (canPassword && !promptedPassword && inputHandler) {
+        promptedPassword = true;
+        inputHandler({
+          title: `SSH Password (${profile.user}@${profile.host})`,
+          prompt: `Enter password for ${profile.user}@${profile.host}:${profile.port}`,
+          password: true
+        })
+          .then((pwd) => {
+            if (!pwd) return callback(false as any);
+            this.sessionPasswords.set(profile.id, pwd);
+            callback({ type: 'password', username: profile.user, password: pwd });
+          })
+          .catch(() => callback(false as any));
+        return;
+      }
+
+      callback(false as any);
+    };
+  }
+
   private async establishConnection(hostId: string, epoch: number): Promise<ActiveSshSession> {
     const profile = this.resolveProfile(hostId);
     const machine = this.getHostMachine(hostId);
     const configEntries = parseUserSshConfig();
     const cfgMatch = configEntries.find((e) => e.alias === profile.id);
-
-    const storedPassword = (await this.secrets?.get(`ssh.password.${profile.id}`)) || this.sessionPasswords.get(profile.id);
-    const legacyPassphrase = await this.secrets?.get(`ssh.passphrase.${profile.id}`);
 
     let sock: (NodeJS.ReadableStream & NodeJS.WritableStream) | undefined;
     const hopClients: Client[] = [];
@@ -815,6 +981,11 @@ export class SshManager {
           } else {
             // Intermediate hop tunnelled through previous hop
             const hopProfile = this.resolveProfile(hopId);
+            // Same auth chain as a direct connection (agent, key files, saved/prompted passphrase, 2FA, password)
+            const hopAuthPlan = await this.buildAuthPlan(
+              hopProfile,
+              configEntries.find((e) => e.alias === hopProfile.id)
+            );
             const prevSession = currentSession!;
             const hopStream = await new Promise<ClientChannel>((resolve, reject) => {
               prevSession.client.forwardOut('127.0.0.1', 0, hopProfile.host, hopProfile.port, (err, stream) => {
@@ -833,8 +1004,10 @@ export class SshManager {
                 port: hopProfile.port,
                 username: hopProfile.user,
                 sock: hopStream as any,
-                agent: defaultAgentSocket(),
                 readyTimeout: 20000,
+                keepaliveInterval: 15000,
+                keepaliveCountMax: 3,
+                authHandler: this.createAuthHandler(hopProfile, hopAuthPlan),
                 algorithms: this.hostKeyAlgorithmsFor(hopProfile) as any,
                 hostVerifier: (key: Buffer, verify: (valid: boolean) => void) => {
                   this.verifyHostKey(hopProfile, key)
@@ -874,54 +1047,9 @@ export class SshManager {
         throw new Error('SSH connection cancelled.');
       }
 
-      const authQueue: AnyAuthMethod[] = [];
-      const encryptedKeys: Array<{ keyFile: string; rawKey: Buffer; keySecretId: string }> = [];
-
-      const configuredAgent = profile.identityAgent || cfgMatch?.identityAgent;
-      const agentSock = configuredAgent === 'none' ? undefined : configuredAgent || defaultAgentSocket();
-
-      if (profile.authType === 'password' && storedPassword) {
-        authQueue.push({ type: 'password', username: profile.user, password: storedPassword });
-      }
-
-      if (profile.authType !== 'password' && agentSock) {
-        authQueue.push({ type: 'agent', username: profile.user, agent: agentSock });
-      }
-
-      if (profile.authType !== 'agent' && profile.authType !== 'password') {
-        for (const keyFile of this.collectCandidateKeyFiles(profile, cfgMatch)) {
-          try {
-            const rawKey = fs.readFileSync(keyFile);
-            const keySecretId = 'ssh.keyPassphrase.' + crypto.createHash('sha256').update(keyFile).digest('hex').slice(0, 16);
-            const knownPass =
-              this.sessionKeyPassphrases.get(keySecretId) ||
-              (await this.secrets?.get(keySecretId)) ||
-              legacyPassphrase;
-            const parsed = sshUtils.parseKey(rawKey, knownPass);
-            if (!(parsed instanceof Error)) {
-              authQueue.push({
-                type: 'publickey',
-                username: profile.user,
-                key: rawKey,
-                ...(knownPass ? { passphrase: knownPass } : {})
-              });
-            } else if (/encrypted|passphrase/i.test(parsed.message)) {
-              // Defer interactive passphrase prompt until agent & unencrypted keys fail!
-              encryptedKeys.push({ keyFile, rawKey, keySecretId });
-            }
-          } catch (_) {}
-        }
-      }
-
-      if (storedPassword && profile.authType !== 'password') {
-        authQueue.push({ type: 'password', username: profile.user, password: storedPassword });
-      }
+      const authPlan = await this.buildAuthPlan(profile, cfgMatch);
 
       const client = new Client();
-      let queueIndex = 0;
-      let encryptedKeyIndex = 0;
-      let promptedPassword = false;
-      let triedKbdInteractive = false;
       let hostKeyError: string | null = null;
 
       await new Promise<void>((resolve, reject) => {
@@ -973,105 +1101,11 @@ export class SshManager {
               })
               .catch(() => verify(false));
           },
-          authHandler: (methodsLeft, _partialSuccess, callback) => {
+          authHandler: this.createAuthHandler(profile, authPlan, () => {
             if (this.connectEpochs.get(hostId) === epoch && machine.is('connecting')) {
               machine.send('AUTH_START');
             }
-            // 1. Try pre-queued silent methods (agent, unencrypted/saved-passphrase keys, stored password)
-            while (queueIndex < authQueue.length) {
-              const candidate = authQueue[queueIndex++];
-              if (methodsLeft === null || methodsLeft.includes(candidate.type)) {
-                return callback(candidate);
-              }
-            }
-
-            const inputHandler = hostBridge.getHandlers().onInputBox;
-            const canPubkey = methodsLeft === null || methodsLeft.includes('publickey');
-            const canKbd = methodsLeft !== null && methodsLeft.includes('keyboard-interactive');
-            const canPassword = methodsLeft === null || methodsLeft.includes('password');
-
-            // 2. Lazily prompt for encrypted private keys only if publickey is still accepted
-            if (canPubkey && encryptedKeyIndex < encryptedKeys.length && inputHandler) {
-              const item = encryptedKeys[encryptedKeyIndex++];
-              inputHandler({
-                title: `SSH Key Passphrase (${profile.name})`,
-                prompt: `Enter passphrase for private key ${path.basename(item.keyFile)}:`,
-                password: true
-              })
-                .then(async (promptedPass) => {
-                  if (!promptedPass) {
-                    // Skip this encrypted key and let ssh2 re-enter authHandler or fail gracefully
-                    return callback('none');
-                  }
-                  const check = sshUtils.parseKey(item.rawKey, promptedPass);
-                  if (check instanceof Error) {
-                    void hostBridge.getHandlers().onToast?.({
-                      level: 'error',
-                      message: `Incorrect passphrase for ${path.basename(item.keyFile)}.`
-                    });
-                    return callback('none');
-                  }
-                  this.sessionKeyPassphrases.set(item.keySecretId, promptedPass);
-                  await this.secrets?.store(item.keySecretId, promptedPass);
-                  callback({
-                    type: 'publickey',
-                    username: profile.user,
-                    key: item.rawKey,
-                    passphrase: promptedPass
-                  });
-                })
-                .catch(() => callback(false as any));
-              return;
-            }
-
-            // 3. Support true multi-prompt 2FA / OTP keyboard-interactive authentication
-            if (canKbd && !triedKbdInteractive && inputHandler) {
-              triedKbdInteractive = true;
-              callback({
-                type: 'keyboard-interactive',
-                username: profile.user,
-                prompt: (_name, instructions, _lang, prompts, finish) => {
-                  (async () => {
-                    const answers: string[] = [];
-                    for (const p of prompts) {
-                      const promptLabel = [instructions, p.prompt].filter(Boolean).join(' — ') || `Authentication code for ${profile.user}@${profile.host}`;
-                      const ans = await inputHandler({
-                        title: `SSH Verification (${profile.user}@${profile.host})`,
-                        prompt: promptLabel,
-                        password: !p.echo
-                      });
-                      if (ans === undefined) {
-                        finish([]);
-                        return;
-                      }
-                      answers.push(ans);
-                    }
-                    finish(answers);
-                  })().catch(() => finish([]));
-                }
-              });
-              return;
-            }
-
-            // 4. Interactive password fallback
-            if (canPassword && !promptedPassword && inputHandler) {
-              promptedPassword = true;
-              inputHandler({
-                title: `SSH Password (${profile.user}@${profile.host})`,
-                prompt: `Enter password for ${profile.user}@${profile.host}:${profile.port}`,
-                password: true
-              })
-                .then((pwd) => {
-                  if (!pwd) return callback(false as any);
-                  this.sessionPasswords.set(profile.id, pwd);
-                  callback({ type: 'password', username: profile.user, password: pwd });
-                })
-                .catch(() => callback(false as any));
-              return;
-            }
-
-            callback(false as any);
-          }
+          })
         };
 
         client.connect(connectCfg);

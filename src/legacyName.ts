@@ -65,23 +65,63 @@ export function migrateLegacyKeysInJsonFile(filePath: string): void {
 	}
 }
 
+/** Written into a data folder once the legacy folder has been carried over, so it happens only once. */
+export const LEGACY_MIGRATION_MARKER = '.migrated-from-gitmap';
+
+/** Chromium's single-instance lock files: they belong to the old app's last run and must not be carried over. */
+const SKIPPED_LEGACY_ENTRIES = new Set(['SingletonLock', 'SingletonSocket', 'SingletonCookie']);
+
+function pathExists(p: string): boolean {
+	try {
+		fs.lstatSync(p);
+		return true;
+	} catch (_) {
+		return false;
+	}
+}
+
+function moveEntry(from: string, to: string): void {
+	try {
+		fs.renameSync(from, to);
+	} catch (_) {
+		fs.cpSync(from, to, { recursive: true, preserveTimestamps: true });
+		fs.rmSync(from, { recursive: true, force: true });
+	}
+}
+
 /**
- * Moves the data written by an earlier release into `newDir` when `newDir`
- * does not exist yet, then renames legacy keys inside it.
+ * Moves the data written by an earlier release into `newDir`, then renames legacy keys inside it.
+ *
+ * `newDir` may already exist without holding any real data: Electron creates its userData folder before
+ * any app code runs. So the legacy folder is carried over whenever it still exists and `newDir` has not
+ * been migrated before. On a name clash the legacy entry wins; what `newDir` had is kept in a
+ * `.before-gitmap-migration-*` folder inside it.
  */
 export function migrateLegacyDataDir(newDir: string, legacyDir: string = LEGACY_DATA_DIR): void {
 	try {
 		if (path.resolve(newDir) === path.resolve(legacyDir)) return;
-		if (!fs.existsSync(newDir) && fs.existsSync(legacyDir) && fs.statSync(legacyDir).isDirectory()) {
-			fs.mkdirSync(path.dirname(newDir), { recursive: true });
-			try {
-				fs.renameSync(legacyDir, newDir);
-			} catch (_) {
-				fs.cpSync(legacyDir, newDir, { recursive: true, preserveTimestamps: true });
+		const markerFile = path.join(newDir, LEGACY_MIGRATION_MARKER);
+		if (fs.existsSync(legacyDir) && fs.statSync(legacyDir).isDirectory() && !fs.existsSync(markerFile)) {
+			if (!fs.existsSync(newDir)) {
+				fs.mkdirSync(path.dirname(newDir), { recursive: true });
+				moveEntry(legacyDir, newDir);
+			} else {
+				const backupDir = path.join(newDir, '.before-gitmap-migration-' + Date.now());
+				for (const name of fs.readdirSync(legacyDir)) {
+					if (SKIPPED_LEGACY_ENTRIES.has(name)) continue;
+					const target = path.join(newDir, name);
+					if (pathExists(target)) {
+						fs.mkdirSync(backupDir, { recursive: true });
+						fs.renameSync(target, path.join(backupDir, name));
+					}
+					moveEntry(path.join(legacyDir, name), target);
+				}
+				fs.rmSync(legacyDir, { recursive: true, force: true });
 			}
+			fs.writeFileSync(markerFile, new Date().toISOString() + '\n');
 		}
 	} catch (_) {
-		/* a failed move leaves a fresh profile; the legacy folder is not touched */
+		/* a failed move leaves the remaining legacy data in place; the app starts with what was moved */
 	}
 	migrateLegacyKeysInDataDir(newDir);
 }

@@ -9,9 +9,11 @@ import {
 	LEGACY_BACKUP_FORMAT,
 	LEGACY_CLIENT_STORAGE_PREFIX,
 	LEGACY_MCP_SERVER_KEY,
+	LEGACY_MIGRATION_MARKER,
 	migrateLegacyDataDir,
 	migrateLegacyKey,
-	migrateLegacyKeys
+	migrateLegacyKeys,
+	migrateLegacyKeysInDataDir
 } from '../legacyName';
 import { parseBackupEnvelope } from '../server/settingsBackupService';
 
@@ -44,16 +46,50 @@ describe('rename to GitNext: legacy data carry-over', () => {
 		assert.strictEqual(fs.readFileSync(path.join(next, 'ssh-hosts.json'), 'utf8'), '[]');
 	});
 
-	it('leaves an existing GitNext folder alone', () => {
+	it('merges into a folder Electron created before startup code ran, keeping its entries in a backup', () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-legacy-'));
+		const legacy = path.join(root, 'GitMap');
+		const next = path.join(root, 'GitNext');
+		fs.mkdirSync(path.join(legacy, 'state'), { recursive: true });
+		fs.mkdirSync(path.join(legacy, 'Local Storage'));
+		fs.writeFileSync(path.join(legacy, 'state', 'settings.json'), '{"git-map.a":1}');
+		fs.writeFileSync(path.join(legacy, 'Local Storage', 'old.ldb'), 'old');
+		fs.symlinkSync('stale-host-123', path.join(legacy, 'SingletonLock'));
+		// What a first launch of the renamed app leaves behind before the migration fix
+		fs.mkdirSync(path.join(next, 'state'), { recursive: true });
+		fs.mkdirSync(path.join(next, 'Local Storage'));
+		fs.writeFileSync(path.join(next, 'state', 'global-state.json'), '{}');
+		fs.writeFileSync(path.join(next, 'Local Storage', 'fresh.ldb'), 'fresh');
+		fs.writeFileSync(path.join(next, 'Preferences'), '{}');
+
+		migrateLegacyDataDir(next, legacy);
+		migrateLegacyKeysInDataDir(path.join(next, 'state'));
+
+		assert.ok(!fs.existsSync(legacy), 'legacy folder is removed once carried over');
+		assert.strictEqual(fs.readFileSync(path.join(next, 'Local Storage', 'old.ldb'), 'utf8'), 'old');
+		assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(next, 'state', 'settings.json'), 'utf8')), { 'gitnext.a': 1 });
+		assert.ok(fs.existsSync(path.join(next, 'Preferences')), 'entries without a legacy counterpart stay');
+		assert.ok(!fs.existsSync(path.join(next, 'SingletonLock')), 'stale lock files are not carried over');
+		const backups = fs.readdirSync(next).filter((n) => n.startsWith('.before-gitmap-migration-'));
+		assert.strictEqual(backups.length, 1);
+		assert.strictEqual(fs.readFileSync(path.join(next, backups[0], 'Local Storage', 'fresh.ldb'), 'utf8'), 'fresh');
+		assert.ok(fs.existsSync(path.join(next, backups[0], 'state', 'global-state.json')));
+		assert.ok(fs.existsSync(path.join(next, LEGACY_MIGRATION_MARKER)));
+	});
+
+	it('migrates only once, even if the old app recreates its folder', () => {
 		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-legacy-'));
 		const legacy = path.join(root, 'old');
 		const next = path.join(root, 'new');
 		fs.mkdirSync(legacy);
-		fs.mkdirSync(next);
 		fs.writeFileSync(path.join(legacy, 'settings.json'), '{"git-map.a":1}');
 		migrateLegacyDataDir(next, legacy);
+		fs.writeFileSync(path.join(next, 'settings.json'), '{"gitnext.a":2}');
+		fs.mkdirSync(legacy);
+		fs.writeFileSync(path.join(legacy, 'settings.json'), '{"git-map.a":3}');
+		migrateLegacyDataDir(next, legacy);
 		assert.ok(fs.existsSync(path.join(legacy, 'settings.json')));
-		assert.ok(!fs.existsSync(path.join(next, 'settings.json')));
+		assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(next, 'settings.json'), 'utf8')), { 'gitnext.a': 2 });
 	});
 
 	it('imports settings backups exported before the rename', () => {

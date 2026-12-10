@@ -71,6 +71,31 @@ export const LEGACY_MIGRATION_MARKER = '.migrated-from-gitmap';
 /** Chromium's single-instance lock files: they belong to the old app's last run and must not be carried over. */
 const SKIPPED_LEGACY_ENTRIES = new Set(['SingletonLock', 'SingletonSocket', 'SingletonCookie']);
 
+/**
+ * True while the app that owns a Chromium profile folder is running on this machine: its SingletonLock is a
+ * symlink to "<hostname>-<pid>" and that process is alive. A lock left behind by a crash points at a dead pid.
+ */
+export function isProfileInUse(dir: string): boolean {
+	let target: string;
+	try {
+		target = fs.readlinkSync(path.join(dir, 'SingletonLock'));
+	} catch (_) {
+		return false;
+	}
+	const m = target.match(/^(.+)-(\d+)$/);
+	if (!m || m[1] !== os.hostname()) return false;
+	const pid = Number(m[2]);
+	if (!pid || pid === process.pid) return false;
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (err) {
+		return (err as NodeJS.ErrnoException).code === 'EPERM';
+	}
+}
+
+export type LegacyMigrationResult = 'migrated' | 'legacy-in-use' | 'nothing-to-migrate';
+
 function pathExists(p: string): boolean {
 	try {
 		fs.lstatSync(p);
@@ -96,12 +121,21 @@ function moveEntry(from: string, to: string): void {
  * any app code runs. So the legacy folder is carried over whenever it still exists and `newDir` has not
  * been migrated before. On a name clash the legacy entry wins; what `newDir` had is kept in a
  * `.before-gitmap-migration-*` folder inside it.
+ *
+ * While the old app is still running its files are open, so nothing is moved: the result is 'legacy-in-use' and
+ * the migration happens on a later launch, once it has quit.
  */
-export function migrateLegacyDataDir(newDir: string, legacyDir: string = LEGACY_DATA_DIR): void {
+export function migrateLegacyDataDir(newDir: string, legacyDir: string = LEGACY_DATA_DIR): LegacyMigrationResult {
+	let result: LegacyMigrationResult = 'nothing-to-migrate';
 	try {
-		if (path.resolve(newDir) === path.resolve(legacyDir)) return;
+		if (path.resolve(newDir) === path.resolve(legacyDir)) return result;
 		const markerFile = path.join(newDir, LEGACY_MIGRATION_MARKER);
 		if (fs.existsSync(legacyDir) && fs.statSync(legacyDir).isDirectory() && !fs.existsSync(markerFile)) {
+			if (isProfileInUse(legacyDir)) {
+				result = 'legacy-in-use';
+				migrateLegacyKeysInDataDir(newDir);
+				return result;
+			}
 			if (!fs.existsSync(newDir)) {
 				fs.mkdirSync(path.dirname(newDir), { recursive: true });
 				moveEntry(legacyDir, newDir);
@@ -119,11 +153,13 @@ export function migrateLegacyDataDir(newDir: string, legacyDir: string = LEGACY_
 				fs.rmSync(legacyDir, { recursive: true, force: true });
 			}
 			fs.writeFileSync(markerFile, new Date().toISOString() + '\n');
+			result = 'migrated';
 		}
 	} catch (_) {
 		/* a failed move leaves the remaining legacy data in place; the app starts with what was moved */
 	}
 	migrateLegacyKeysInDataDir(newDir);
+	return result;
 }
 
 /** Renames legacy keys in the settings and secrets files of a data folder. */

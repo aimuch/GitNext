@@ -10,6 +10,7 @@ import {
 	LEGACY_CLIENT_STORAGE_PREFIX,
 	LEGACY_MCP_SERVER_KEY,
 	LEGACY_MIGRATION_MARKER,
+	isProfileInUse,
 	migrateLegacyDataDir,
 	migrateLegacyKey,
 	migrateLegacyKeys,
@@ -75,6 +76,27 @@ describe('rename to GitNext: legacy data carry-over', () => {
 		assert.strictEqual(fs.readFileSync(path.join(next, backups[0], 'Local Storage', 'fresh.ldb'), 'utf8'), 'fresh');
 		assert.ok(fs.existsSync(path.join(next, backups[0], 'state', 'global-state.json')));
 		assert.ok(fs.existsSync(path.join(next, LEGACY_MIGRATION_MARKER)));
+	});
+
+	it('waits while the old app is running, and migrates once its lock is stale', () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-legacy-'));
+		const legacy = path.join(root, 'GitMap');
+		const next = path.join(root, 'GitNext');
+		fs.mkdirSync(legacy);
+		fs.writeFileSync(path.join(legacy, 'Preferences'), '{}');
+		// Running: the lock points at a live process on this machine (our parent, the test runner)
+		fs.symlinkSync(`${os.hostname()}-${process.ppid}`, path.join(legacy, 'SingletonLock'));
+		assert.ok(isProfileInUse(legacy));
+		assert.strictEqual(migrateLegacyDataDir(next, legacy), 'legacy-in-use');
+		assert.ok(fs.existsSync(path.join(legacy, 'Preferences')), 'nothing is moved while it runs');
+		assert.ok(!fs.existsSync(path.join(next, LEGACY_MIGRATION_MARKER)));
+		// Quit (or crashed): the lock now names a process that no longer exists
+		fs.rmSync(path.join(legacy, 'SingletonLock'));
+		fs.symlinkSync(`${os.hostname()}-999999`, path.join(legacy, 'SingletonLock'));
+		assert.ok(!isProfileInUse(legacy));
+		assert.strictEqual(migrateLegacyDataDir(next, legacy), 'migrated');
+		assert.ok(fs.existsSync(path.join(next, 'Preferences')));
+		assert.strictEqual(migrateLegacyDataDir(next, legacy), 'nothing-to-migrate');
 	});
 
 	it('migrates only once, even if the old app recreates its folder', () => {

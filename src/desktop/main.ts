@@ -12,7 +12,7 @@ const execFileAsync = promisify(execFile);
 
 // Carry over the profile of a release published under the former product name.
 // Must run before Electron opens the userData folder (single-instance lock, Chromium storage).
-migrateLegacyDataDir(app.getPath('userData'), path.join(app.getPath('appData'), LEGACY_PRODUCT_NAME));
+const legacyMigration = migrateLegacyDataDir(app.getPath('userData'), path.join(app.getPath('appData'), LEGACY_PRODUCT_NAME));
 migrateLegacyKeysInDataDir(path.join(app.getPath('userData'), 'state'));
 
 let mainWindow: BrowserWindow | null = null;
@@ -671,6 +671,18 @@ ipcMain.handle('gitnext:closeOrHideWindow', () => {
 });
 
 app.whenReady().then(async () => {
+  if (legacyMigration === 'legacy-in-use') {
+    // The old app still had its files open: tell the user why their settings are missing and how to bring them over
+    const zh = app.getLocale().toLowerCase().startsWith('zh');
+    void dialog.showMessageBox({
+      type: 'info',
+      message: zh ? `旧版 ${LEGACY_PRODUCT_NAME} 正在运行，设置暂未迁移` : `${LEGACY_PRODUCT_NAME} is still running, so your settings were not carried over yet`,
+      detail: zh
+        ? `请退出 ${LEGACY_PRODUCT_NAME}，然后重新打开 GitNext，设置、SSH 主机和界面偏好会自动迁移过来。`
+        : `Quit ${LEGACY_PRODUCT_NAME}, then reopen GitNext: your settings, SSH hosts and preferences will be moved over automatically.`,
+      buttons: [zh ? '好' : 'OK']
+    });
+  }
   if (!gotSingleInstanceLock) return;
   loadSavedIconPrefsFromDisk();
   if (currentIconPrefs.uiTheme !== 'system') {

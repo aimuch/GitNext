@@ -427,7 +427,8 @@
     { id: 'neon', zh: '极光脉冲', en: 'Aurora Pulse', subZh: '流光渐变的一笔 N', subEn: 'One-stroke gradient N' },
     { id: 'compass', zh: '领航罗盘', en: 'Code Compass', subZh: 'N 即北，箭头即指针', subEn: 'N for north, arrow as needle' },
     { id: 'isometric', zh: '立体晶格', en: 'Isometric Cube', subZh: '立方体侧面上的透视 N', subEn: 'N traced on a 3D cube' },
-    { id: 'minimal', zh: '极简墨白', en: 'Minimal Mono', subZh: '高对比黑白 N 字标', subEn: 'Monochrome N glyph' }
+    { id: 'minimal', zh: '极简墨白', en: 'Minimal Mono', subZh: '高对比黑白 N 字标', subEn: 'Monochrome N glyph' },
+    { id: 'original', zh: '初代线条', en: 'Original Lanes', subZh: '改名前的三色分支线条图标', subEn: 'The three-lane icon from before the rename' }
   ];
   const VALID_ICON_STYLE_IDS = new Set(APP_ICON_STYLES.map((s) => s.id));
 

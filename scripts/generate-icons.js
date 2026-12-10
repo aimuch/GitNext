@@ -270,6 +270,37 @@ function smallGlyph(size, colors) {
 `;
 }
 
+/*
+ * The icon used before the rename (three branch lanes, no "N"). Kept as an opt-in style for people who
+ * prefer it; the default stays the N mark above.
+ */
+function buildOriginalSvg(mode) {
+  const dark = mode === 'dark';
+  const frame = squircleFrame(
+    dark
+      ? { bgTop: '#1e2636', bgBottom: '#0e131c', border: '#31405a', innerGlow: '#93c5fd' }
+      : { bgTop: '#ffffff', bgBottom: '#eaf1fb', border: '#cbd6e6', innerGlow: '#ffffff' }
+  );
+  const cGray = dark ? '#8b949e' : '#94a3b8';
+  const cBlue = dark ? '#58a6ff' : '#2563eb';
+  const cPink = dark ? '#f778ba' : '#db2777';
+  const cGreen = dark ? '#3fb950' : '#16a34a';
+  const nodeFill = dark ? '#111827' : '#ffffff';
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  ${frame}
+  <g filter="url(#softShadow)">
+    <line x1="304" y1="196" x2="304" y2="828" stroke="${cGray}" stroke-width="58" stroke-linecap="round"/>
+    <line x1="304" y1="500" x2="304" y2="828" stroke="${cBlue}" stroke-width="58" stroke-linecap="round"/>
+    <line x1="512" y1="260" x2="512" y2="828" stroke="${cPink}" stroke-width="58" stroke-linecap="round"/>
+    <path d="M 304 500 C 304 640, 720 572, 720 732" fill="none" stroke="${cGreen}" stroke-width="58" stroke-linecap="round"/>
+    <circle cx="304" cy="500" r="78" fill="${nodeFill}" stroke="${cBlue}" stroke-width="44"/>
+    <circle cx="512" cy="268" r="78" fill="${nodeFill}" stroke="${cPink}" stroke-width="44"/>
+    <circle cx="720" cy="732" r="78" fill="${nodeFill}" stroke="${cGreen}" stroke-width="44"/>
+  </g>
+</svg>`;
+}
+
 const SMALL_ICONS = {
   'webview-icon.svg': smallGlyph(24, { left: '#0085d9', curve: '#8b5cf6', right: '#00b30a' }),
   'webview-icon-dark.svg': smallGlyph(24, { left: '#b5b5b5', curve: '#a5a5a5', right: '#c5c5c5' }),
@@ -284,7 +315,8 @@ const BUILDERS = {
   neon: buildNeonSvg,
   compass: buildCompassSvg,
   isometric: buildIsometricSvg,
-  minimal: buildMinimalSvg
+  minimal: buildMinimalSvg,
+  original: buildOriginalSvg
 };
 
 for (const [style, fn] of Object.entries(BUILDERS)) {
@@ -308,4 +340,4 @@ for (const [name, svg] of Object.entries(SMALL_ICONS)) {
   fs.writeFileSync(path.join(ROOT, 'resources', name), svg, 'utf8');
 }
 
-console.log('Generated 12 icon variants (6 styles x dark/light) in resources/icons/ + resources/icon.png + tab/command glyphs');
+console.log('Generated 14 icon variants (7 styles x dark/light) in resources/icons/ + resources/icon.png + tab/command glyphs');

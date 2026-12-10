@@ -343,7 +343,7 @@ describe('GitNext Standalone & Remote-SSH Suite', () => {
     const cssRes = await fetch(serverUrl + '/media/out.min.css');
     assert.equal(cssRes.status, 200);
 
-    for (const style of ['classic', 'metro', 'neon', 'compass', 'isometric', 'minimal']) {
+    for (const style of ['classic', 'metro', 'neon', 'compass', 'isometric', 'minimal', 'original']) {
       for (const variant of ['dark', 'light']) {
         const svgRes = await fetch(`${serverUrl}/resources/icons/${style}-${variant}.svg`);
         assert.equal(svgRes.status, 200);

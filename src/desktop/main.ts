@@ -25,7 +25,7 @@ let pendingBundleIconTask: Promise<void> = Promise.resolve();
 let queuedBundleIcon: { pngBuffer: Buffer; iconKey: string } | null = null;
 let bundleIconWorkerRunning = false;
 
-const VALID_ICON_STYLES = new Set(['classic', 'metro', 'neon', 'compass', 'isometric', 'minimal']);
+const VALID_ICON_STYLES = new Set(['classic', 'metro', 'neon', 'compass', 'isometric', 'minimal', 'original']);
 const DARWIN_MAJOR = process.platform === 'darwin' ? parseInt(os.release().split('.')[0] || '0', 10) : 0;
 const IS_MAC_LIQUID_GLASS_HOST = process.platform === 'darwin' && DARWIN_MAJOR >= 25; // macOS 26/27+
 let currentLiquidGlassPref: 'auto' | 'on' | 'off' = 'auto';

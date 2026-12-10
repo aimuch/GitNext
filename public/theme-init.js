@@ -42,7 +42,7 @@
     }
     document.body.dataset.iconStyle = iconColorStyle;
   }
-  var validStyles = { classic: 1, metro: 1, neon: 1, compass: 1, isometric: 1, minimal: 1 };
+  var validStyles = { classic: 1, metro: 1, neon: 1, compass: 1, isometric: 1, minimal: 1, original: 1 };
   if (!validStyles[iconStyle]) iconStyle = 'classic';
   var variant = iconTheme === 'light' || iconTheme === 'dark' ? iconTheme : theme;
   var fav = document.getElementById('appFavicon');

@@ -720,6 +720,8 @@ export interface LauncherSettings {
 
 export async function openInTerminal(location: string, settings: LauncherSettings, isFileHint?: boolean): Promise<string> {
   const target = await resolveLaunchTarget(location, false, isFileHint);
+  // The terminal runs its own `ssh`: switch the host's VPN on first
+  if (target.isRemote && target.profile) await sshManager.ensureVpnFor(target.profile);
   const appId = settings.terminalApp && settings.terminalApp !== 'system' ? settings.terminalApp : defaultTerminalId();
   if (appId === 'custom') {
     await runCustom(settings.terminalCustomCommand || '', target, 'terminal');
@@ -731,6 +733,7 @@ export async function openInTerminal(location: string, settings: LauncherSetting
 
 export async function openInEditor(location: string, settings: LauncherSettings, isFileHint?: boolean): Promise<string> {
   const target = await resolveLaunchTarget(location, true, isFileHint);
+  if (target.isRemote && target.profile) await sshManager.ensureVpnFor(target.profile);
   const appId = settings.editorApp && settings.editorApp !== 'auto' ? settings.editorApp : defaultEditorId();
   if (appId === null) throw new Error('No supported code editor was found. Choose one, or set a custom command, in Settings.');
   if (appId === 'custom') {

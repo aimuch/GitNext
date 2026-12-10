@@ -1007,7 +1007,7 @@
     const reqId = 'r' + (++reqCounter);
     // Clone / fetch-all / LFS / submodules / rebase and every AI call can legitimately run longer than 60 s
     // (the AI timeout setting defaults to 90 s): don't report a timeout while the server is still working.
-    const LONG_RPC = /^(ai:|git:clone$|repos:fetchAll$|git:lfsAction$|git:submoduleAction$|rebase:execute$|conflict:aiMerge$|hosting:(generatePrDraft|createPr|checkoutPr)$|git:nlSearch$|repos:scanLocal$|ssh:scanRepos$|search:content$|diff:folders$)/;
+    const LONG_RPC = /^(ai:|git:clone$|repos:fetchAll$|git:lfsAction$|git:submoduleAction$|rebase:execute$|conflict:aiMerge$|hosting:(generatePrDraft|createPr|checkoutPr)$|git:nlSearch$|repos:scanLocal$|ssh:scanRepos$|ssh:connect$|search:content$|diff:folders$)/;
     const effectiveTimeout = typeof timeoutMs === 'number' && timeoutMs > 0 ? timeoutMs : LONG_RPC.test(method) ? 15 * 60 * 1000 : RPC_TIMEOUT_MS;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -1943,7 +1943,7 @@
     const zh = state.lang === 'zh';
     const header = document.createElement('div');
     header.className = 'host-group-header' + (idle ? ' idle' : '');
-    header.title = [h.alias ? h.name : '', hostAddress(h), h.proxyJump ? 'via ' + h.proxyJump : ''].filter(Boolean).join(' · ');
+    header.title = [h.alias ? h.name : '', hostAddress(h), h.proxyJump ? 'via ' + h.proxyJump : '', h.vpn ? 'VPN: ' + vpnLabel(h.vpn) : ''].filter(Boolean).join(' · ');
     header.innerHTML = `
       ${idle ? '' : `<span class="chev">${collapsed ? ICONS.arrowRight : ICONS.chevronDown}</span>`}
       <i class="status-dot ${h.connected ? 'connected' : ''}"></i>
@@ -2005,6 +2005,118 @@
     activeClientDialogDismiss = onSupersede || null;
   }
 
+  /* ---------- Per-host VPN (brought up before connecting) ---------- */
+  let vpnServicesCache = null;
+  async function loadVpnServices(force) {
+    if (vpnServicesCache && !force) return vpnServicesCache;
+    try {
+      vpnServicesCache = await rpc('vpn:listServices', {});
+    } catch (err) {
+      vpnServicesCache = { platform: '', services: [], error: err.message };
+    }
+    return vpnServicesCache;
+  }
+
+  function vpnLabel(vpn) {
+    if (!vpn) return '';
+    const zh = state.lang === 'zh';
+    return vpn.mode === 'system' ? (vpn.serviceName || vpn.service) : (zh ? '自定义命令' : 'custom command');
+  }
+
+  /** Fields for a host's VPN setting; ids start with `prefix`. Fill the service list with fillVpnServiceOptions. */
+  function vpnFieldsHtml(prefix, vpn) {
+    const zh = state.lang === 'zh';
+    const mode = vpn ? vpn.mode : '';
+    return `
+      <div class="vpn-fields" id="${prefix}Box">
+        <label><span>${escapeHtml(zh ? '连接前开启 VPN' : 'VPN Before Connecting')}</span>
+          <select id="${prefix}Mode">
+            <option value="" ${mode === '' ? 'selected' : ''}>${escapeHtml(zh ? '不需要' : 'Not needed')}</option>
+            <option value="system" ${mode === 'system' ? 'selected' : ''}>${escapeHtml(zh ? '系统 VPN（macOS 网络设置 / VPN App）' : 'System VPN (macOS settings / VPN app)')}</option>
+            <option value="command" ${mode === 'command' ? 'selected' : ''}>${escapeHtml(zh ? '自定义命令' : 'Custom command')}</option>
+          </select>
+        </label>
+        <div class="vpn-mode-system ${mode === 'system' ? '' : 'hidden'}">
+          <label><span>${escapeHtml(zh ? 'VPN 服务' : 'VPN Service')}</span>
+            <span class="input-with-btn">
+              <select id="${prefix}Service" data-current="${escapeHtml(vpn && vpn.mode === 'system' ? vpn.service : '')}" data-current-name="${escapeHtml(vpn && vpn.mode === 'system' ? vpn.serviceName || '' : '')}"></select>
+              <button type="button" class="mini-btn" id="${prefix}Refresh" title="${escapeHtml(zh ? '刷新列表' : 'Refresh list')}">↻</button>
+            </span>
+          </label>
+        </div>
+        <div class="vpn-mode-command ${mode === 'command' ? '' : 'hidden'}">
+          <label><span>${escapeHtml(zh ? '连接命令' : 'Connect command')}</span>
+            <input type="text" id="${prefix}Cmd" spellcheck="false" placeholder="/opt/cisco/anyconnect/bin/vpn connect vpn.example.com" value="${escapeHtml(vpn && vpn.mode === 'command' ? vpn.command || '' : '')}" /></label>
+          <label><span>${escapeHtml(zh ? '断开命令（可选）' : 'Disconnect command (optional)')}</span>
+            <input type="text" id="${prefix}DownCmd" spellcheck="false" placeholder="/opt/cisco/anyconnect/bin/vpn disconnect" value="${escapeHtml(vpn && vpn.mode === 'command' ? vpn.disconnectCommand || '' : '')}" /></label>
+        </div>
+        <div class="vpn-mode-any ${mode ? '' : 'hidden'}">
+          <label class="inline-check"><input type="checkbox" id="${prefix}Idle" ${vpn && vpn.disconnectWhenIdle ? 'checked' : ''} /> <span>${escapeHtml(zh ? '最后一台用它的主机断开后，自动断开 VPN（只断开由 GitNext 开启的）' : 'Disconnect the VPN when the last host using it disconnects (only if GitNext turned it on)')}</span></label>
+          <p class="settings-hint">${escapeHtml(zh
+            ? '连接时先试连 SSH 端口（有跳板机时是第一个跳板机），能连通就不开 VPN；否则开启 VPN，等网络通了再连接。命令在登录 Shell 中运行，可以立即返回（如 tailscale up），也可以保持前台运行（如 sshuttle）。'
+            : 'On connect the SSH port (of the first jump host, if any) is tried first; if it answers, no VPN is started. Otherwise the VPN is turned on and the connection waits for the network. The command runs in a login shell; it may return (e.g. tailscale up) or keep running in the foreground (e.g. sshuttle).')}</p>
+        </div>
+      </div>`;
+  }
+
+  function fillVpnServiceOptions(prefix, data) {
+    const zh = state.lang === 'zh';
+    const select = document.getElementById(prefix + 'Service');
+    if (!select) return;
+    const current = select.value || select.dataset.current || '';
+    const currentName = select.dataset.currentName || '';
+    const services = (data && data.services) || [];
+    const statusText = (s) => {
+      if (!zh) return s;
+      return { Connected: '已连接', Disconnected: '未连接', Connecting: '连接中', Disconnecting: '断开中', Invalid: '无效' }[s] || s;
+    };
+    let html = `<option value="">${escapeHtml(services.length ? (zh ? '选择 VPN…' : 'Choose a VPN…') : data && data.platform && data.platform !== 'darwin' ? (zh ? '仅 macOS 支持系统 VPN' : 'System VPNs are macOS only') : (zh ? '没有找到 VPN 服务' : 'No VPN services found'))}</option>`;
+    for (const s of services) {
+      html += `<option value="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">${escapeHtml(s.name + ' — ' + statusText(s.status))}</option>`;
+    }
+    if (current && !services.some((s) => s.id === current || s.name === current)) {
+      html += `<option value="${escapeHtml(current)}" data-name="${escapeHtml(currentName || current)}">${escapeHtml((currentName || current) + (zh ? '（未找到）' : ' (not found)'))}</option>`;
+    }
+    select.innerHTML = html;
+    const byName = services.find((s) => s.name === currentName);
+    select.value = services.some((s) => s.id === current) ? current : byName ? byName.id : current;
+  }
+
+  function bindVpnFields(prefix) {
+    const modeSel = document.getElementById(prefix + 'Mode');
+    const box = document.getElementById(prefix + 'Box');
+    if (!modeSel || !box) return;
+    const sync = () => {
+      const m = modeSel.value;
+      box.querySelector('.vpn-mode-system').classList.toggle('hidden', m !== 'system');
+      box.querySelector('.vpn-mode-command').classList.toggle('hidden', m !== 'command');
+      box.querySelector('.vpn-mode-any').classList.toggle('hidden', !m);
+      if (m === 'system') loadVpnServices(false).then((data) => fillVpnServiceOptions(prefix, data));
+    };
+    modeSel.addEventListener('change', sync);
+    document.getElementById(prefix + 'Refresh').addEventListener('click', () => {
+      loadVpnServices(true).then((data) => fillVpnServiceOptions(prefix, data));
+    });
+    sync();
+  }
+
+  /** The VPN setting entered in the fields, or null for "not needed". Throws when it is incomplete. */
+  function readVpnFields(prefix) {
+    const zh = state.lang === 'zh';
+    const modeSel = document.getElementById(prefix + 'Mode');
+    if (!modeSel || !modeSel.value) return null;
+    const disconnectWhenIdle = document.getElementById(prefix + 'Idle').checked;
+    if (modeSel.value === 'system') {
+      const select = document.getElementById(prefix + 'Service');
+      if (!select.value) throw new Error(zh ? '请选择一个 VPN 服务，或把「连接前开启 VPN」设为「不需要」。' : 'Choose a VPN service, or set "VPN Before Connecting" to "Not needed".');
+      const opt = select.selectedOptions[0];
+      return { mode: 'system', service: select.value, serviceName: opt ? opt.dataset.name || '' : '', disconnectWhenIdle };
+    }
+    const command = document.getElementById(prefix + 'Cmd').value.trim();
+    if (!command) throw new Error(zh ? '请填写 VPN 连接命令。' : 'Enter the VPN connect command.');
+    return { mode: 'command', command, disconnectCommand: document.getElementById(prefix + 'DownCmd').value.trim(), disconnectWhenIdle };
+  }
+
   /** Edit the GitNext alias & tags of a host (both ~/.ssh/config and saved hosts). */
   function openHostMetaDialog(hostId) {
     const h = findHost(hostId);
@@ -2012,7 +2124,7 @@
     const zh = state.lang === 'zh';
     const modal = document.getElementById('clientDialogModal');
     beginClientDialogSession(() => modal.classList.add('hidden'));
-    document.getElementById('clientDialogTitle').textContent = (zh ? '服务器别名与标签：' : 'Server Alias & Tags: ') + h.name;
+    document.getElementById('clientDialogTitle').textContent = (zh ? '服务器别名、标签与 VPN：' : 'Server Alias, Tags & VPN: ') + h.name;
     const bodyEl = document.getElementById('clientDialogBody');
     const footerEl = document.getElementById('clientDialogFooter');
     const suggestions = allHostTags().filter((t) => !(h.tags || []).some((x) => x.toLowerCase() === t.toLowerCase()));
@@ -2023,6 +2135,7 @@
         <input type="text" id="hostMetaTags" spellcheck="false" list="gmTagSuggestions" placeholder="prod, staging, gpu" value="${escapeHtml((h.tags || []).join(', '))}" /></label>
       <div id="hostMetaPreview" class="tag-preview"></div>
       ${suggestions.length ? `<div class="tag-suggest"><span>${escapeHtml(zh ? '已有标签：' : 'Existing tags:')}</span>${tagChipsHtml(suggestions, 'small clickable')}</div>` : ''}
+      ${vpnFieldsHtml('hostMetaVpn', h.vpn)}
       <p class="settings-hint">${escapeHtml(h.source === 'ssh-config'
         ? (zh ? `连接信息 ${hostAddress(h)} 来自 ~/.ssh/config（别名 “${h.id}”）。别名和标签只保存在 GitNext 中，不会修改 ~/.ssh/config，已添加的仓库不受影响。` : `The connection (${hostAddress(h)}) comes from ~/.ssh/config (Host "${h.id}"). The alias & tags are only stored in GitNext: ~/.ssh/config isn't changed, and repositories on this host keep working.`)
         : (zh ? `连接：${hostAddress(h)}。别名只改变显示名称，已添加的仓库不受影响。` : `Connection: ${hostAddress(h)}. The alias only changes the name shown; repositories on this host keep working.`))}</p>
@@ -2051,6 +2164,7 @@
       });
     });
     updatePreview();
+    bindVpnFields('hostMetaVpn');
 
     const close = () => {
       activeClientDialogDismiss = null;
@@ -2058,7 +2172,7 @@
     };
     const save = async () => {
       try {
-        const res = await rpc('ssh:updateHostMeta', { id: h.id, alias: aliasInput.value, tags: parseTags() });
+        const res = await rpc('ssh:updateHostMeta', { id: h.id, alias: aliasInput.value, tags: parseTags(), vpn: readVpnFields('hostMetaVpn') });
         state.sshHosts = res.hosts || state.sshHosts;
         close();
         renderSidebar();
@@ -2113,6 +2227,8 @@
     document.getElementById('sshFormJump').value = h && h.proxyJump ? h.proxyJump : '';
     document.getElementById('sshFormDefaultPath').value = h && h.defaultPath ? h.defaultPath : '';
     document.getElementById('sshFormTags').value = h && h.tags ? h.tags.join(', ') : '';
+    document.getElementById('sshFormVpnSlot').innerHTML = vpnFieldsHtml('sshFormVpn', h ? h.vpn : null);
+    bindVpnFields('sshFormVpn');
     syncSshAuthFields();
     form.scrollIntoView({ block: 'nearest' });
     document.getElementById('sshFormName').focus();
@@ -5394,11 +5510,11 @@
           </span>
           <span class="host-card-actions">
             <span class="ssh-chip" title="${escapeHtml(isGitHostingHost(h) ? (zh ? 'Git 托管服务只能用于 Git 推送 / 拉取，无法登录浏览' : 'Git hosting: used for push / pull only, it can\'t be browsed') : '')}">${isGitHostingHost(h) ? (zh ? 'Git 托管' : 'Git hosting') : h.source === 'ssh-config' ? 'ssh-config' : (zh ? '已保存' : 'saved')}</span>
-            <button class="mini-icon-btn edit-host" title="${escapeHtml(zh ? '别名与标签' : 'Alias & Tags')}">${ICONS.pencil}</button>
+            <button class="mini-icon-btn edit-host" title="${escapeHtml(zh ? '别名、标签与 VPN' : 'Alias, Tags & VPN')}">${ICONS.pencil}</button>
             ${h.source === 'saved' ? `<button class="mini-icon-btn danger del-host" title="${escapeHtml(zh ? '删除主机' : 'Delete Host')}">${ICONS.trash}</button>` : ''}
           </span>
         </div>
-        <div class="host-card-meta">${escapeHtml(hostAddress(h))}${h.proxyJump ? ' (via ' + escapeHtml(h.proxyJump) + ')' : ''}</div>
+        <div class="host-card-meta">${escapeHtml(hostAddress(h))}${h.proxyJump ? ' (via ' + escapeHtml(h.proxyJump) + ')' : ''}${h.vpn ? ' · VPN: ' + escapeHtml(vpnLabel(h.vpn)) : ''}</div>
         ${(h.tags || []).length ? `<div class="host-card-tags">${tagChipsHtml(h.tags, 'small')}</div>` : ''}
       `;
       card.addEventListener('click', (e) => {
@@ -9526,6 +9642,7 @@
     e.preventDefault();
     try {
       const editingId = document.getElementById('sshFormId').value || undefined;
+      const vpn = readVpnFields('sshFormVpn');
       const res = await rpc('ssh:saveHost', {
         id: editingId,
         name: document.getElementById('sshFormName').value,
@@ -9541,8 +9658,8 @@
       state.sshHosts = res.hosts || [];
       const tagsValue = document.getElementById('sshFormTags').value;
       const existing = findHost(res.profile.id);
-      if (tagsValue.trim() || (existing && (existing.tags || []).length)) {
-        const metaRes = await rpc('ssh:updateHostMeta', { id: res.profile.id, alias: existing ? existing.alias || '' : '', tags: tagsValue });
+      if (tagsValue.trim() || vpn || (existing && ((existing.tags || []).length || existing.vpn))) {
+        const metaRes = await rpc('ssh:updateHostMeta', { id: res.profile.id, alias: existing ? existing.alias || '' : '', tags: tagsValue, vpn });
         state.sshHosts = metaRes.hosts || state.sshHosts;
       }
       document.getElementById('sshHostForm').classList.add('hidden');

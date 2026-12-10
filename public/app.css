@@ -1160,6 +1160,26 @@ select:focus {
   gap: 8px;
 }
 
+.vpn-fields,
+.vpn-fields > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vpn-fields .hidden {
+  display: none;
+}
+
+.vpn-fields .input-with-btn > select {
+  flex: 1;
+  min-width: 0;
+}
+
+.vpn-fields .settings-hint {
+  margin: 0;
+}
+
 .form-actions {
   display: flex;
   justify-content: flex-end;

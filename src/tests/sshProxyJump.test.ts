@@ -72,7 +72,7 @@ function memorySecrets() {
   };
 }
 
-describe('SSH ProxyJump chains', () => {
+describe('SSH connections: ProxyJump chains and VPN', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gitnext-proxyjump-'));
   const savedEnv = { HOME: process.env.HOME, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK };
   const servers: TestServer[] = [];
@@ -100,6 +100,69 @@ describe('SSH ProxyJump chains', () => {
     else process.env.HOME = savedEnv.HOME;
     if (savedEnv.SSH_AUTH_SOCK !== undefined) process.env.SSH_AUTH_SOCK = savedEnv.SSH_AUTH_SOCK;
     fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it('runs the host\'s VPN command first and connects once the network is up', async () => {
+    // The "VPN" is a command that makes the SSH server reachable: the server only listens after it has run
+    const port = await new Promise<number>((resolve) => {
+      const probe = net.createServer().listen(0, '127.0.0.1', () => {
+        const p = (probe.address() as net.AddressInfo).port;
+        probe.close(() => resolve(p));
+      });
+    });
+    const flag = path.join(tmp, 'vpn-up.flag');
+    const savedShell = process.env.SHELL;
+    process.env.SHELL = '/bin/sh';
+    let listening = false;
+    const watcher = setInterval(() => {
+      if (listening || !fs.existsSync(flag)) return;
+      listening = true;
+      const hostKey = sshUtils.generateKeyPairSync('ed25519');
+      const server = new SshServer({ hostKeys: [hostKey.private] }, (client) => {
+        client.on('error', () => {});
+        client.on('authentication', (ctx) => (ctx.method === 'password' && ctx.password === 'vpn-pw' ? ctx.accept() : ctx.reject(['password'])));
+        client.on('ready', () => {
+          client.on('session', (accept) => {
+            accept().on('exec', (acceptExec) => {
+              const stream = acceptExec();
+              stream.write('/home/vpn\n');
+              stream.exit(0);
+              stream.end();
+            });
+          });
+        });
+      });
+      server.listen(port, '127.0.0.1');
+      servers.push({ server, port, accepted: [] });
+    }, 50);
+
+    try {
+      const toasts: string[] = [];
+      hostBridge.setHandlers({ onToast: async (t) => void toasts.push(t.message) });
+      if (!manager) {
+        manager = new SshManager();
+        manager.init(path.join(tmp, 'data'), memorySecrets() as any);
+      }
+      await manager.saveHost({ id: 'behind-vpn', name: 'behind-vpn', host: '127.0.0.1', port, user: 'v', authType: 'password', password: 'vpn-pw' });
+      await manager.updateHostMeta('behind-vpn', '', [], { mode: 'command', command: `touch '${flag}'` });
+      assert.deepEqual(manager.resolveProfile('behind-vpn').vpn, { mode: 'command', command: `touch '${flag}'` });
+
+      const session = await manager.ensureConnected('behind-vpn');
+      assert.equal(session.homeDir, '/home/vpn');
+      assert.ok(fs.existsSync(flag), 'the VPN command ran');
+      assert.ok(toasts.some((m) => /Connecting the VPN command for behind-vpn/.test(m)), 'the user is told a VPN is being started');
+      manager.disconnect('behind-vpn');
+
+      // Reachable now: connecting again does not run the command a second time
+      fs.rmSync(flag);
+      await manager.ensureConnected('behind-vpn');
+      assert.ok(!fs.existsSync(flag));
+      manager.disconnect('behind-vpn');
+    } finally {
+      clearInterval(watcher);
+      if (savedShell === undefined) delete process.env.SHELL;
+      else process.env.SHELL = savedShell;
+    }
   });
 
   it('authenticates every hop with its own saved password, key file or prompted passphrase', async () => {

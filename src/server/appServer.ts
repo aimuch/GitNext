@@ -45,6 +45,7 @@ import { computeGuardRiskScore, scanRepoWorkingTreeForIssues } from '../preCommi
 import { collectLaunchpadItems } from '../prLaunchpad';
 import { clearPrStatusCache, setHostingSecretStorage } from '../prStatusIntegration';
 import { migrateLegacyDataDir, migrateLegacyKeysInDataDir } from '../legacyName';
+import { vpnManager } from '../remote/vpnManager';
 import { parseRebaseTodoDocument, RebaseTodoEntry, serializeRebaseTodoDocument } from '../rebaseTodoCustomEditor';
 import { loadRepoInsightsData } from '../repoInsights';
 import {
@@ -1676,10 +1677,22 @@ export class GitNextServer {
       case 'ssh:updateHostMeta': {
         const id = String(params.id || '');
         if (!sshManager.listHosts().some((h) => h.id === id)) throw new Error(`Unknown SSH host "${id}".`);
-        await sshManager.updateHostMeta(id, params.alias, params.tags);
+        await sshManager.updateHostMeta(id, params.alias, params.tags, params.vpn);
         const hosts = sshManager.listHosts();
         this.broadcast({ type: 'ssh:hostsChanged', hosts });
         return { hosts, tags: sshManager.listTags() };
+      }
+
+      case 'vpn:listServices': {
+        // System VPN services (macOS `scutil --nc list`); other platforms only support a VPN command
+        let services: Awaited<ReturnType<typeof vpnManager.listSystemServices>> = [];
+        let error: string | null = null;
+        try {
+          services = await vpnManager.listSystemServices();
+        } catch (err) {
+          error = err instanceof Error ? err.message : String(err);
+        }
+        return { platform: process.platform, services, error };
       }
 
       case 'ssh:listTags':
@@ -2694,8 +2707,10 @@ export class GitNextServer {
               proxyJump: h.proxyJump || h.jumpHost,
               defaultPath: h.defaultPath
             });
-            if ((h.alias && h.alias.trim()) || (Array.isArray(h.tags) && h.tags.length > 0)) {
-              await sshManager.updateHostMeta(profile.id, h.alias, h.tags);
+            // Only a system VPN is restored: a backup must not be able to plant a shell command that runs on connect
+            const vpn = h.vpn && h.vpn.mode === 'system' ? h.vpn : undefined;
+            if ((h.alias && h.alias.trim()) || (Array.isArray(h.tags) && h.tags.length > 0) || vpn) {
+              await sshManager.updateHostMeta(profile.id, h.alias, h.tags, vpn);
             }
             existing.add(key);
             restoredHosts++;

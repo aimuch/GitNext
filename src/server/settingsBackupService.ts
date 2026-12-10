@@ -24,6 +24,8 @@ export interface BackupPayload {
     jumpHost?: string;
     alias?: string;
     tags?: string[];
+    /** System VPN only (a VPN command is never exported or imported). */
+    vpn?: { mode: 'system'; service: string; serviceName?: string; disconnectWhenIdle?: boolean };
     defaultPath?: string;
   }>;
   clientPrefs?: Record<string, any>;
@@ -82,6 +84,10 @@ export function sanitizeSshHostsForExport(hosts: any[]): BackupPayload['sshHosts
       jumpHost: proxyJump,
       alias: str(h.alias),
       tags: Array.isArray(h.tags) ? h.tags.map(String) : undefined,
+      // A system VPN is just a service name; a VPN command is left out (it is a shell command run on connect)
+      vpn: h.vpn && h.vpn.mode === 'system' && str(h.vpn.service)
+        ? { mode: 'system' as const, service: String(h.vpn.service), serviceName: str(h.vpn.serviceName), disconnectWhenIdle: h.vpn.disconnectWhenIdle === true }
+        : undefined,
       defaultPath: str(h.defaultPath)
     };
   }).filter((h) => !!h.host);

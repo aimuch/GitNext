@@ -12,6 +12,7 @@ import * as vscode from '../platform/vscode';
 import { writeJsonAtomic } from '../platform/vscode';
 import { StateMachine } from '../utils/fsm';
 import { parseUserSshConfig, SshConfigHostEntry } from './sshConfigParser';
+import { describeVpn, HostVpnConfig, normalizeVpnConfig, VpnReachTarget, vpnManager } from './vpnManager';
 
 export type SshSessionState = 'disconnected' | 'connecting' | 'authenticating' | 'probing' | 'ready' | 'error';
 type SshSessionEvent = 'CONNECT' | 'AUTH_START' | 'PROBE_START' | 'READY' | 'FAIL' | 'DISCONNECT';
@@ -38,6 +39,8 @@ export interface SshHostProfile {
   alias?: string;
   /** GitNext-only tags (e.g. prod, staging, gpu). */
   tags?: string[];
+  /** GitNext-only: VPN to bring up before connecting (works for ~/.ssh/config hosts too). */
+  vpn?: HostVpnConfig;
   connected?: boolean;
   connectionState?: SshSessionState;
   homeDir?: string;
@@ -324,6 +327,7 @@ async function runWithConcurrency<T>(items: T[], limit: number, worker: (item: T
 interface HostMeta {
   alias?: string;
   tags?: string[];
+  vpn?: HostVpnConfig;
 }
 
 /** Normalise user-entered tags: trimmed, no '#', de-duplicated (case-insensitively), at most 12 of 32 chars each. */
@@ -452,13 +456,21 @@ export class SshManager {
   }
 
   /**
-   * Set the GitNext-only alias & tags of a host (works for ~/.ssh/config hosts too, without editing the config file).
+   * Set the GitNext-only alias, tags & VPN of a host (works for ~/.ssh/config hosts too, without editing the config file).
    */
-  public async updateHostMeta(hostId: string, alias: unknown, tags: unknown): Promise<void> {
+  public async updateHostMeta(hostId: string, alias: unknown, tags: unknown, vpn?: unknown): Promise<void> {
     const cleanAlias = typeof alias === 'string' ? alias.trim().slice(0, 64) : '';
     const cleanTags = normaliseTags(tags);
-    if (!cleanAlias && cleanTags.length === 0) delete this.hostMeta[hostId];
-    else this.hostMeta[hostId] = { ...(cleanAlias ? { alias: cleanAlias } : {}), ...(cleanTags.length ? { tags: cleanTags } : {}) };
+    // `vpn` left out keeps the current setting; null / an invalid value removes it
+    const cleanVpn = vpn === undefined ? this.hostMeta[hostId]?.vpn : normalizeVpnConfig(vpn);
+    if (!cleanAlias && cleanTags.length === 0 && !cleanVpn) delete this.hostMeta[hostId];
+    else {
+      this.hostMeta[hostId] = {
+        ...(cleanAlias ? { alias: cleanAlias } : {}),
+        ...(cleanTags.length ? { tags: cleanTags } : {}),
+        ...(cleanVpn ? { vpn: cleanVpn } : {})
+      };
+    }
     if (!this.metaFilePath) return;
     await writeJsonAtomic(this.metaFilePath, this.hostMeta);
   }
@@ -516,6 +528,7 @@ export class SshManager {
         source: 'ssh-config',
         alias: this.hostMeta[entry.alias]?.alias,
         tags: this.hostMeta[entry.alias]?.tags || [],
+        vpn: this.hostMeta[entry.alias]?.vpn,
         connected: !!active,
         connectionState: state,
         homeDir: active?.homeDir,
@@ -531,6 +544,7 @@ export class SshManager {
         source: 'saved',
         alias: this.hostMeta[saved.id]?.alias,
         tags: this.hostMeta[saved.id]?.tags || [],
+        vpn: this.hostMeta[saved.id]?.vpn,
         connected: !!active,
         connectionState: state,
         homeDir: active?.homeDir,
@@ -663,6 +677,7 @@ export class SshManager {
       }
       // Note: never terminate shared first-hop ProxyJump sessions here, as other connected hosts may share the bastion.
     }
+    vpnManager.release(hostId);
     const machine = this.getHostMachine(hostId);
     if (!machine.is('disconnected')) {
       machine.send('DISCONNECT');
@@ -949,6 +964,36 @@ export class SshManager {
     };
   }
 
+  /** Where the first SSH connection for a host goes: its first ProxyJump hop, or the host itself. */
+  public firstHopAddress(profile: SshHostProfile): VpnReachTarget | undefined {
+    const firstHop = profile.proxyJump?.split(',').map((h) => h.trim()).filter(Boolean)[0];
+    if (!firstHop) return { host: profile.host, port: profile.port || 22 };
+    try {
+      const hop = this.resolveProfile(firstHop);
+      return { host: hop.host, port: hop.port || 22 };
+    } catch (_) {
+      return undefined;
+    }
+  }
+
+  /**
+   * Bring up the VPN a host needs (no-op without one). With `hostId` the VPN is held for that host until it
+   * disconnects; without it (an external terminal) it is only switched on.
+   */
+  public async ensureVpnFor(profile: SshHostProfile, hostId?: string): Promise<void> {
+    if (!profile.vpn) return;
+    const onStarting = (what: string) => {
+      void hostBridge.getHandlers().onToast?.({ level: 'info', message: `Connecting ${what} for ${profile.alias || profile.name}…` });
+    };
+    try {
+      if (hostId) await vpnManager.acquire(hostId, profile.vpn, this.firstHopAddress(profile), onStarting);
+      else await vpnManager.ensureUp(profile.vpn, this.firstHopAddress(profile), onStarting);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      throw new Error(`${profile.alias || profile.name} needs ${describeVpn(profile.vpn)}, which could not be brought up: ${reason}`);
+    }
+  }
+
   private async establishConnection(hostId: string, epoch: number): Promise<ActiveSshSession> {
     const profile = this.resolveProfile(hostId);
     const machine = this.getHostMachine(hostId);
@@ -967,6 +1012,11 @@ export class SshManager {
     };
 
     try {
+      await this.ensureVpnFor(profile, hostId);
+      if (this.connectEpochs.get(hostId) !== epoch) {
+        throw new Error('SSH connection cancelled.');
+      }
+
       if (profile.proxyJump) {
         const hops = profile.proxyJump
           .split(',')
@@ -1071,6 +1121,7 @@ export class SshManager {
           const active = this.sessions.get(hostId);
           if (active?.client === client) {
             this.sessions.delete(hostId);
+            vpnManager.release(hostId);
             for (const hc of active.hopClients) {
               try {
                 hc.end();
@@ -1165,6 +1216,9 @@ export class SshManager {
       return session;
     } catch (err) {
       closeHopClients();
+      // Let go of the VPN, unless a newer attempt (after a cancel) is already connecting and holds it itself
+      const superseded = this.connectEpochs.get(hostId) !== epoch;
+      if (!this.sessions.has(hostId) && (!superseded || !this.connecting.has(hostId))) vpnManager.release(hostId);
       throw err;
     }
   }
